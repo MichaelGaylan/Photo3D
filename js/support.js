@@ -3,14 +3,16 @@
 // Gaylan runs one support desk for all his apps, on Tallward's relay
 // (tipline repo: SUPPORT-DESK-FOR-APPS.md, FORMAT.md → Support desk). The app
 // builds no inbox, AI or email of its own: it only sends tickets and shows the
-// replies. Until the desk takes Photo3D (DESK_URL empty, P3D-021), a report goes
-// by Web3Forms email, without a screenshot and without My tickets.
-import { APP_NAME, VERSION, BUILD, W3F_KEY, REPORT_SUBJECT, DESK_URL, DESK_TOKEN, DESK_APP } from './config.js';
+// replies. Photo3D is a personal app (no business, no link code), so each install
+// signs with its own random device key and sees only its own tickets
+// (FORMAT.md → "Personal apps with no business", TPL-138). If the desk can't be
+// reached, the report goes by Web3Forms email instead.
+import { APP_NAME, VERSION, BUILD, W3F_KEY, REPORT_SUBJECT, DESK_URL, DESK_APP } from './config.js';
 import { guideMarkdown } from './help-text.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const deskOn = () => !!(DESK_URL && DESK_TOKEN);
+const deskOn = () => !!DESK_URL;
 const TICKETS = 'p3d.tickets', EMAIL = 'p3d.reportEmail', GUIDE_SENT = 'p3d.guideSent';
 const STATUS = { new: 'New', answered: 'Answered', person: 'Waiting on a person', closed: 'Closed' };
 const when = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
@@ -34,19 +36,35 @@ function device() {
 }
 
 // ---------- desk calls (FORMAT.md → Support desk) ----------
+// This install's own key, made once: "dev_" + 32 random bytes, base64url. It only
+// tells one install from another; the desk keeps a hash of it, never the key.
+function deviceKey() {
+  let key = localStorage.getItem('support.deviceKey');
+  if (!key || !/^dev_[A-Za-z0-9_-]{32,128}$/.test(key)) {
+    const b = crypto.getRandomValues(new Uint8Array(32));
+    key = 'dev_' + btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    localStorage.setItem('support.deviceKey', key);
+  }
+  return key;
+}
+class DeskError extends Error { constructor(m, status) { super(m); this.status = status; } }
+// Every call carries the app tag. Desk messages (429 "Too many tickets…", 400) are shown as they come.
 async function desk(op, body) {
-  const res = await fetch(DESK_URL.replace(/\/+$/, '') + '/' + op, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + DESK_TOKEN }, body: JSON.stringify(body),
-  });
+  let res;
+  try {
+    res = await fetch(DESK_URL.replace(/\/+$/, '') + '/' + op, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + deviceKey() }, body: JSON.stringify({ ...body, app: DESK_APP }),
+    });
+  } catch { throw new DeskError('The support desk can\'t be reached.', 0); }
   let j = null; try { j = await res.json(); } catch {}
-  if (!res.ok) throw new Error((j && j.error) || (res.status === 413 ? 'The screenshot is too big.' : 'The support desk said no (' + res.status + ').'));
+  if (!res.ok) throw new DeskError((j && j.error) || (res.status === 413 ? 'The screenshot is too big.' : 'The support desk said no (' + res.status + ').'), res.status);
   return j;
 }
 
 // Sends the user guide once per version so the desk's assistant answers from it.
 export function sendGuide() {
   if (!deskOn() || localStorage.getItem(GUIDE_SENT) === VERSION) return;
-  desk('guide', { app: DESK_APP, version: VERSION, text: guideMarkdown(VERSION) })
+  desk('guide', { version: VERSION, text: guideMarkdown(VERSION) })
     .then(() => localStorage.setItem(GUIDE_SENT, VERSION)).catch(() => {});
 }
 
@@ -102,36 +120,56 @@ export function setupReport(dialog, context) {
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { say('That email doesn\'t look right.'); $('reportEmail').focus(); return; }
     localStorage.setItem(EMAIL, email);
     $('sendReport').disabled = true; say('Sending…');
+    const viaEmail = async () => {
+      const res = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ access_key: W3F_KEY, subject: REPORT_SUBJECT, from_name: APP_NAME, botcheck: '', ...(email ? { email, replyto: email } : {}), message: body() }),
+      });
+      const j = await res.json();
+      if (!(j && j.success)) throw new Error('not sent');
+    };
     try {
+      let sentByDesk = false;
       if (deskOn()) {
-        const req = { app: DESK_APP, biz: APP_NAME, role: 'User', text: (scrub(text) + '\n\n— ' + device() + ' · depth: ' + ctxNow.depth).slice(0, 5000),
-          ctx: { version: VERSION, build: BUILD, screen: ctxNow.screen, role: 'User' } };
+        const req = { text: scrub(text).slice(0, 5000),
+          ctx: { version: VERSION, build: BUILD, screen: (ctxNow.screen + ' · depth: ' + ctxNow.depth).slice(0, 100), where: device().slice(0, 40) } };
         if (email) req.email = email;
         if (shot) req.shot = shot;
-        const { ticket } = await desk('create', req);
-        keepTicket(ticket);
-        const ai = (ticket.msgs || []).find((m) => m.from === 'assistant');
-        say('Sent as ' + ticket.no + '. ' + (ai ? 'There is already an answer below.' : 'A person will reply' + (email ? ' by email and' : '') + ' in My tickets.'));
-        renderTickets();
-        if (ai) openTicket(ticket.no);
-      } else {
-        const res = await fetch('https://api.web3forms.com/submit', {
-          method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({ access_key: W3F_KEY, subject: REPORT_SUBJECT, from_name: APP_NAME, botcheck: '', ...(email ? { email, replyto: email } : {}), message: body() }),
-        });
-        const j = await res.json();
-        if (!(j && j.success)) throw new Error('not sent');
-        say('Sent. Thank you.' + (email ? ' We\'ll answer by email.' : ''));
+        try {
+          const { ticket } = await desk('create', req);
+          sentByDesk = true;
+          keepTicket(ticket);
+          const ai = (ticket.msgs || []).find((m) => m.from === 'assistant');
+          say('Sent as ' + ticket.no + '. ' + (ai ? 'There is already an answer below.' : 'A person will reply in My tickets' + (email ? ' and by email.' : '.')));
+          renderTickets(true);
+          if (ai) openTicket(ticket.no);
+        } catch (err) {
+          // Only when the desk can't be reached does the report go by email; its own answers (like 429) are shown.
+          if (!(err instanceof DeskError && err.status === 0) || !W3F_KEY) throw err;
+        }
+      }
+      if (!sentByDesk) {
+        await viaEmail();
+        say('Sent by email' + (shot ? ', without the screenshot' : '') + '. Thank you.' + (email ? ' We\'ll answer by email.' : ''));
       }
       $('reportText').value = ''; shot = null; $('reportShotName').textContent = ''; $('reportShotClear').hidden = true;
     } catch (err) {
+      if (err instanceof DeskError && err.status === 429) { say(err.message); return; }
       try { await navigator.clipboard.writeText(body()); } catch {}
-      say('Could not send' + (err && err.message && err.message !== 'not sent' && !/fetch/i.test(err.message) ? ' (' + err.message + ')' : '') + '. The report text is copied so you can paste it in an email.');
+      say('Could not send' + (err instanceof DeskError ? ': ' + err.message : '') + '. The report text is copied so you can paste it in an email.');
     } finally { $('sendReport').disabled = false; }
   });
 
   // ---------- My tickets ----------
-  function renderTickets() {
+  // My tickets: this install's tickets from the desk (/support/list), kept on the
+  // device too so the list shows offline.
+  async function renderTickets(fetchNow) {
+    if (fetchNow) {
+      try {
+        const { tickets } = await desk('list', {});
+        localStorage.setItem(TICKETS, JSON.stringify((tickets || []).slice(0, 50).map((t) => ({ no: t.no, subject: t.subject, status: t.status, at: t.upd || t.at }))));
+      } catch {}
+    }
     const l = myTickets();
     $('myTickets').innerHTML = l.length ? l.map((t) => '<li><button class="linkish" data-no="' + esc(t.no) + '"><b>' + esc(t.no) + '</b> ' + esc(t.subject || '') + ' <small>' + esc(STATUS[t.status] || t.status || '') + ' · ' + esc(when(t.at)) + '</small></button></li>').join('')
       : '<li class="hint">No reports sent from this device yet.</li>';
@@ -168,7 +206,7 @@ export function setupReport(dialog, context) {
     ctxNow = context(); say('');
     $('reportCtx').textContent = 'Sent with it: ' + ctxLine() + '.';
     $('ticketView').hidden = true;
-    if (deskOn()) renderTickets();
+    if (deskOn()) renderTickets(true);
     if (!dialog.open) dialog.showModal();
   };
 }

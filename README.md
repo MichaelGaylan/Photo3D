@@ -21,7 +21,7 @@ Why these choices: see the research doc "Choosing an AI Depth Model for the Phot
 - `js/cleanup.js`: photo cleanup; `js/view3d.js`: rotatable 3D view; `js/profiles.js`: machine profiles and test card; `js/theme.js`: screen themes
 - `js/app.js`: the screens, crop, docking, menu, About, updates
 - `js/help-text.js`, `js/help.js`: Help, the in-app user guide (the only source of the guide text)
-- `js/support.js`: Report a problem and My tickets. Uses Gaylan's shared support desk (tipline repo, `SUPPORT-DESK-FOR-APPS.md` and `FORMAT.md` → Support desk) once `DESK_URL`/`DESK_TOKEN` are set in `js/config.js`; Web3Forms email until then
+- `js/support.js`: Report a problem and My tickets on Gaylan's shared support desk on Tallward's relay (tipline repo, `SUPPORT-DESK-FOR-APPS.md` and `FORMAT.md` → Support desk → Personal apps), signed with a per-install device key; Web3Forms email only when the desk can't be reached
 - `tools/make-user-guide-md.mjs`, `tools/make-user-guide-pdf.mjs`: `USER-GUIDE.md` and `docs/Photo3D-User-Guide.pdf` from the Help text (the PDF needs Playwright)
 - transformers.js 4.3.2 and its WebAssembly runtime load from jsDelivr on first AI use (pinned in `js/depth.js`)
 - `sw.js`, `manifest.webmanifest`, `icons/`: offline support and install

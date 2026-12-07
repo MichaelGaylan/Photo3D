@@ -129,5 +129,31 @@ dialog ul { padding-left: 18px; margin: 0; color: var(--muted); font-size: 14px;
 .themecard .swatches i { width: 14px; height: 14px; border-radius: 50%; margin-left: -3px; border: 1px solid rgba(0,0,0,.15); }
 .themecard b { font-weight: 600; }
 
+.topRight #helpBtn { font-size: 19px; font-weight: 700; width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 1px solid var(--line); }
+
+/* ---------- Help (P3D-019) and Report a problem (P3D-020) ---------- */
+dialog input[type=search], dialog input[type=email] { background: var(--field); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 9px; font: inherit; width: 100%; }
+dialog label.field textarea, dialog label.field input { color: var(--text); font-size: 16px; }
+.helpTopics { margin: 10px 0; }
+.helpTopics details { border-bottom: 1px solid var(--line); }
+.helpTopics summary { cursor: pointer; padding: 11px 2px; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 8px; }
+.helpTopics summary::-webkit-details-marker { display: none; }
+.helpTopics summary::after { content: "+"; color: var(--muted); font-weight: 400; }
+.helpTopics details[open] summary::after { content: "−"; }
+.helpBody { padding: 0 2px 10px; font-size: 15px; }
+.helpBody p { margin: 6px 0; }
+.helpBody ul, .helpBody ol { padding-left: 20px; margin: 6px 0; color: var(--text); font-size: 15px; }
+.helpBody li { margin: 4px 0; }
+.tickets { list-style: none; padding: 0 !important; }
+.tickets li { margin: 4px 0; }
+.linkish { appearance: none; background: var(--field); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 8px 10px; width: 100%; text-align: left; font: inherit; font-size: 14px; cursor: pointer; }
+.linkish small { color: var(--muted); display: block; }
+.ticket { border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-top: 8px; }
+.ticket .msg { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: var(--field); }
+.ticket .msg.person { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.ticket .msg small { color: var(--muted); }
+.ticket .msg p { margin: 4px 0 0; font-size: 15px; }
+
 .updateBar { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); background: var(--bg2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; z-index: 10; box-shadow: 0 6px 24px var(--shadow); }
 .updateBar .row { margin: 0; gap: 6px; }
+dialog h2:focus { outline: none; }

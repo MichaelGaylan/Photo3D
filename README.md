@@ -19,13 +19,16 @@ Why these choices: see the research doc "Choosing an AI Depth Model for the Phot
 - `js/relief.js`: depth map → heightmap (normalize, smoothing, detail, texture, background, contrast) and the previews
 - `js/export.js`: 16-bit PNG encoder, 8-bit PNG, STL writer
 - `js/cleanup.js`: photo cleanup; `js/view3d.js`: rotatable 3D view; `js/profiles.js`: machine profiles and test card; `js/theme.js`: screen themes
-- `js/app.js`: the screens, crop, docking, menu, About, Report a problem, updates
+- `js/app.js`: the screens, crop, docking, menu, About, updates
+- `js/help-text.js`, `js/help.js`: Help, the in-app user guide (the only source of the guide text)
+- `js/support.js`: Report a problem and My tickets. Uses Gaylan's shared support desk (tipline repo, `SUPPORT-DESK-FOR-APPS.md` and `FORMAT.md` → Support desk) once `DESK_URL`/`DESK_TOKEN` are set in `js/config.js`; Web3Forms email until then
+- `tools/make-user-guide-md.mjs`, `tools/make-user-guide-pdf.mjs`: `USER-GUIDE.md` and `docs/Photo3D-User-Guide.pdf` from the Help text (the PDF needs Playwright)
 - transformers.js 4.3.2 and its WebAssembly runtime load from jsDelivr on first AI use (pinned in `js/depth.js`)
 - `sw.js`, `manifest.webmanifest`, `icons/`: offline support and install
 - `TODO.md`: the build lists
 
 ## Releasing
-Bump `VERSION` and `BUILD` in `js/config.js`, add a line to `WHATS_NEW`, and bump `CACHE` in `sw.js` (add any new file to its list). Installed apps then show "An update is ready".
+Bump `VERSION` and `BUILD` in `js/config.js`, add a line to `WHATS_NEW`, and bump `CACHE` in `sw.js` (add any new file to its list). If a screen, button, box title or setting changed, update its Help topic in `js/help-text.js` (checked against the code), then run `node tools/make-user-guide-md.mjs` and `node tools/make-user-guide-pdf.mjs`. Installed apps then show "An update is ready".
 
 ## Run locally
 `python3 -m http.server` in this folder, then open http://localhost:8000.

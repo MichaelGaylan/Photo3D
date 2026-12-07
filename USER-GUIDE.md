@@ -1,0 +1,138 @@
+<!-- Made by tools/make-user-guide-md.mjs from js/help-text.js. Edit that file, not this one. -->
+# Photo3D user guide
+
+Version 0.3.0.
+
+## Getting started
+
+Photo3D turns a photo into a 3D relief you can carve or engrave: a heightmap picture for laser engravers and CNC routers, or an STL model for CAM software and 3D printers.
+
+It works in four steps, top to bottom:
+
+1. **Photo**: take or choose a photo, then Clean up or Crop it if you like.
+2. **Depth**: tap **Make relief** to work out how near or far each part of the photo is.
+3. **Adjust**: shape the relief with the sliders while you watch the picture.
+4. **Size and export**: pick your machine, set the size and download the file.
+
+Your photos never leave your device. Everything runs on your phone, tablet or computer.
+
+## Install the app
+
+Photo3D is a web app you can keep on your home screen like any other app. It then opens full screen and works offline.
+
+- **iPhone and iPad**: open the site in Safari, tap the Share button, then **Add to Home Screen**.
+- **Android**: open the site in Chrome, tap the ⋮ menu, then **Install app** (or **Add to Home screen**).
+- **Mac and Windows**: open the site in Chrome or Edge and click the install icon at the right end of the address bar, or ⋮ → **Install Photo3D**.
+
+## 1 · Photo
+
+Tap **Take photo** to use the camera, or **Choose photo** to pick one you already have.
+
+Faces, pets and objects work best: even light, a plain background, and the subject filling most of the picture. Strong shadows and busy backgrounds carve as bumps.
+
+The photo is kept at up to 2048 pixels on its longest side (1600 on iPhone and iPad, to save memory). That is plenty for engraving.
+
+## Clean up, Crop and Undo
+
+These appear once you have a photo.
+
+- **Clean up** removes dust and specks, evens out uneven light and stretches flat, gray levels. Set how strong it is with **Cleanup strength** before you tap it.
+- **Crop** puts a box over the photo. Drag the corners or the box, then tap **Apply crop** (or **Cancel**). Crop out anything you don't want carved.
+- **Undo** takes back the last Clean up or Crop. There is one step of Undo.
+
+After a Clean up or Crop, tap **Make relief** again, because the old depth no longer fits the photo.
+
+## 2 · Depth: AI depth, Quick and Extra detail
+
+Pick how the depth is worked out, then tap **Make relief**.
+
+- **AI depth** uses an AI model on your device to judge what is near and far. It gives the best reliefs. The first time it downloads the model (about 27 to 50 MB), then it is kept for next time and works offline. It takes about 10 to 20 seconds on a phone.
+- **Extra detail** (with AI depth) also looks at the photo in 4 overlapping parts and blends them, for sharper detail. It is about 5 times slower.
+- **Quick** needs no download and is instant, but softer: it treats brighter parts as higher. Good for logos, text and flat artwork.
+
+If the page closed while AI depth was running (this can happen on older iPhones), Photo3D brings your photo back and switches to a lighter mode or to Quick.
+
+## 3 · Adjust: the sliders
+
+- **Detail**: flattens big jumps in depth and brings out small shapes, like a carved bas-relief. Higher shows more fine detail.
+- **Photo texture**: mixes in fine texture from the photo itself, such as hair, fabric or wood grain.
+- **Smoothing**: softens the surface. Raise it if the relief looks grainy or noisy.
+- **Contrast**: below the middle lifts the low parts, above the middle pushes them down.
+- **Remove background**: cuts the farthest parts down to the lowest level, so the background carves flat.
+- **Invert (lithophane or mold)**: swaps high and low. Use it for lithophanes and for molds.
+
+The picture updates as you move a slider.
+
+## The picture: 3D look, Rotate 3D, Heightmap, Photo
+
+The buttons under the picture change what it shows:
+
+- **3D look**: the relief lit from the side, the closest to how the finished piece will look.
+- **Rotate 3D**: a 3D model you can turn. Drag to turn, pinch or scroll to zoom, double-tap to reset. It needs a connection the first time you open it.
+- **Heightmap**: the gray picture your machine gets. White is highest, black is lowest (deepest).
+- **Photo**: your photo.
+
+## 4 · Size and export
+
+**Machine** fills in starting values for your kind of machine and material and highlights the export that suits it: diode laser, CO2 laser, fiber laser, CNC router, fine-detail CNC, 3D printer lithophane or relief plaque. A tip for that machine shows below it. Pick **Custom** to keep your own numbers.
+
+- **Width (mm)**: how wide the finished piece is. The height follows the photo.
+- **Relief depth (mm)**: how deep the carving goes, from highest to lowest.
+- **Base (mm)**: a solid back under the relief (STL only).
+- **Resolution (px/mm)**: pixels per millimeter in the heightmap. 10 is right for most lasers and routers.
+
+Then download:
+
+- **Heightmap PNG (16-bit)**: smooth slopes for CNC software (Vectric, Carveco, Fusion) and LightBurn 3D Slice.
+- **PNG (8-bit, LightBurn)**: for laser software that reads ordinary images. In LightBurn use Grayscale mode.
+- **STL (3D model)**: a solid model for CAM software and 3D printers.
+
+## Test card
+
+Before a real piece, tap **Download test card** and run it on scrap of the same material. It has ten depth steps, a smooth ramp, fine rings and thin lines, so you can see how deep each gray carves and how much detail your machine holds.
+
+It uses the size and export set above. Change your power, speed or passes until the steps look even, then make the real piece with the same settings.
+
+## Menu: themes, controls position, What's new
+
+Tap **☰** at the top right for the menu.
+
+- **Theme** changes the app's colors.
+- **Controls position** puts the controls to the left, right or below the picture on a tablet or computer. The ◧ ⬓ ◨ buttons at the top do the same. On a phone held upright the controls always sit below the picture.
+- **What's new** lists the changes in each version.
+- **About** shows the version and build, privacy, and credits.
+
+## Updates and offline
+
+When a new version is ready, a bar says **An update is ready**. Tap **Update now**, or **Later** to finish what you are doing. After Later, the menu keeps an **Install the update** button.
+
+Once the app and the AI model have loaded once, Photo3D works without a connection.
+
+## Report a problem and My tickets
+
+Tap **Report a problem** in the menu (☰) or at the bottom of Help.
+
+1. Write what went wrong or what you need.
+2. Add your email if you want an answer by email.
+3. Tap **Send**. The app adds its version, the step you were on, your device and the depth mode, so you don't have to.
+
+Never type card, bank or Social Security numbers; the app blanks long numbers before sending anyway. Your photo is not sent.
+
+If sending fails or you are offline, the report text is copied so you can paste it into an email. **Copy report text** does the same at any time.
+
+Once the Photo3D support desk is on, you can also add a screenshot, you get a ticket number (like SUP-0012), and **My tickets** lists your reports with their answers so you can reply or close them.
+
+## Troubleshooting
+
+- **AI depth fails or the page closes**: try **Quick**, or turn off Extra detail. Close other apps and tabs first on an older phone.
+- **The first AI depth is stuck downloading**: it needs a connection for about 27 to 50 MB the first time. Try again on Wi-Fi.
+- **The relief looks noisy**: raise **Smoothing**, lower **Photo texture**, or tap **Clean up** on the photo.
+- **The background carves as bumps**: raise **Remove background**, or **Crop** it out.
+- **Carving is too deep or too shallow**: change **Relief depth**, and run the **Test card** to match your machine.
+- **Rotate 3D stays blank**: it needs a connection the first time you open it.
+
+Still stuck? Use **Report a problem**.
+
+## Privacy
+
+Your photos never leave your device. The app goes online only to download the AI model and the 3D viewer the first time, and to send a report when you tap Send. A report carries what you typed, your email if you gave it, the app version, the step you were on and your device type.

@@ -22,6 +22,7 @@
       <button class="icon small" data-dock="bottom" title="Controls at the bottom" aria-label="Controls at the bottom">⬓</button>
       <button class="icon small" data-dock="right" title="Controls on the right" aria-label="Controls on the right">◨</button>
     </span>
+    <button id="helpBtn" class="icon" aria-label="Help" title="Help">?</button>
     <button id="menuBtn" class="icon" aria-label="Menu">☰</button>
   </span>
 </header>
@@ -117,6 +118,10 @@
   <h2>Photo3D</h2>
   <p id="ver" class="hint"></p>
   <p id="menuUpdate" hidden><button class="btn small primary" id="menuUpdateNow">Install the update</button></p>
+  <div class="row wrap">
+    <button class="btn" id="menuHelp">Help</button>
+    <button class="btn" id="menuReport">Report a problem</button>
+  </div>
   <h3>Theme</h3>
   <div id="themes"></div>
   <h3>Controls position</h3>
@@ -127,13 +132,6 @@
   <p class="hint">On a phone held upright the controls always sit below the picture.</p>
   <h3>What's new</h3>
   <ul id="whatsNew"></ul>
-  <h3>Report a problem</h3>
-  <textarea id="reportText" rows="4" placeholder="What went wrong?"></textarea>
-  <div class="row wrap">
-    <button class="btn primary" id="sendReport">Send</button>
-    <button class="btn" id="copyReport">Copy report text</button>
-  </div>
-  <p id="reportStatus" class="hint"></p>
   <h3>About</h3>
   <div class="about">
     <p>Photo3D turns a photo into a 3D relief for laser engravers, CNC routers and 3D printers.</p>
@@ -149,6 +147,53 @@
     <p class="hint">© 2026 VYBEON. All rights reserved.</p>
   </div>
   <div class="row"><button class="btn" id="closeMenu">Close</button></div>
+</dialog>
+
+<dialog id="help" aria-label="Help">
+  <h2 tabindex="-1" autofocus>Help</h2>
+  <input type="search" placeholder="Search help" aria-label="Search help">
+  <div class="helpTopics"></div>
+  <p class="hint helpNone" hidden>Nothing found. Try other words, or Report a problem below.</p>
+  <div class="row wrap">
+    <button class="btn" id="helpReport">Report a problem</button>
+    <span class="grow"></span>
+    <button class="btn" id="closeHelp">Close</button>
+  </div>
+</dialog>
+
+<dialog id="report" aria-label="Report a problem">
+  <h2 tabindex="-1" autofocus>Report a problem</h2>
+  <label class="field">What went wrong, or what do you need?
+    <textarea id="reportText" rows="5" maxlength="5000" placeholder="For example: the STL won't open in Fusion."></textarea></label>
+  <label class="field">Your email (optional, for an answer)
+    <input type="email" id="reportEmail" autocomplete="email" placeholder="you@example.com"></label>
+  <div class="row wrap" id="reportShotRow" hidden>
+    <label class="btn small">Add screenshot<input type="file" id="reportShot" accept="image/*" hidden></label>
+    <span class="hint" id="reportShotName"></span>
+    <button class="btn small" id="reportShotClear" hidden>Remove</button>
+  </div>
+  <p class="hint">Never type card, bank or Social Security numbers. Your photo is not sent.</p>
+  <p class="hint" id="reportCtx"></p>
+  <div class="row wrap">
+    <button class="btn primary" id="sendReport">Send</button>
+    <button class="btn" id="copyReport">Copy report text</button>
+  </div>
+  <p id="reportStatus" class="hint" aria-live="polite"></p>
+  <div id="myTicketsBox" hidden>
+    <h3>My tickets</h3>
+    <ul id="myTickets" class="tickets"></ul>
+    <div id="ticketView" class="ticket" hidden>
+      <div class="row"><b id="ticketHead" class="grow"></b><button class="btn small" id="ticketBack">Back</button></div>
+      <div id="ticketMsgs"></div>
+      <textarea id="ticketReply" rows="2" placeholder="Reply"></textarea>
+      <div class="row wrap">
+        <button class="btn small primary" id="ticketReplySend">Send reply</button>
+        <button class="btn small" id="ticketClose">Close ticket</button>
+        <button class="btn small" id="ticketReopen" hidden>Reopen</button>
+      </div>
+    </div>
+  </div>
+  <div class="row"><button class="btn" id="closeReport">Close</button></div>
 </dialog>
 
 <div id="updateBar" class="updateBar" hidden role="status">

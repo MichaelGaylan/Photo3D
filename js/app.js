@@ -1,4 +1,4 @@
-import { APP_NAME, VERSION, BUILD, WHATS_NEW, W3F_KEY, REPORT_SUBJECT } from './config.js';
+import { APP_NAME, VERSION, BUILD, WHATS_NEW } from './config.js';
 import { estimateDepth, depthDevice, avoidDevices, IS_IOS } from './depth.js';
 import { makeHeightmap, baseDepth, renderPreview, luminance, DEFAULTS } from './relief.js';
 import { png16, png8, stl, download } from './export.js';
@@ -6,6 +6,8 @@ import { applyTheme, themeGrid } from './theme.js';
 import { cleanupPhoto } from './cleanup.js';
 import { open3D, update3D, close3D, is3DOpen } from './view3d.js';
 import { PROFILES, savedProfile, saveProfile, testCard } from './profiles.js';
+import { setupHelp } from './help.js';
+import { setupReport, sendGuide } from './support.js';
 
 applyTheme();
 
@@ -265,6 +267,7 @@ $('runBtn').addEventListener('click', async () => {
     setStatus(mode === 'ai' ? 'Loading the depth model…' : 'Working…');
     state.depth = null; cache.clear();
     state.depth = await estimateDepth(state.photo, mode, onProgress, tiled);
+    state.depthLabel = mode === 'ai' ? 'AI on ' + (depthDevice() === 'webgpu' ? 'GPU' : 'CPU') + (tiled ? ', extra detail' : '') : 'Quick';
     kv('session', { depth: state.depth, t: Date.now() }).catch(() => {});
     const secs = ((performance.now() - t0) / 1000).toFixed(1);
     setStatus((mode === 'ai' ? 'AI depth' + (tiled ? ' with extra detail' : '') + ' done on ' + (depthDevice() === 'webgpu' ? 'GPU' : 'CPU') : 'Quick depth done') + ' in ' + secs + ' s.');
@@ -433,29 +436,25 @@ $('aboutVer').textContent = 'Version ' + VERSION + ', build ' + BUILD + '.';
 $('themes').append(themeGrid());
 $('menuBtn').addEventListener('click', () => { $('menu').showModal(); bubble($('dockSeg')); });
 $('closeMenu').addEventListener('click', () => $('menu').close());
-if (!W3F_KEY) $('sendReport').hidden = true;
 
-function reportBody() {
-  return $('reportText').value.trim() + '\n\n— ' + APP_NAME + ' ' + VERSION + ' (' + BUILD + ')\n' + navigator.userAgent + '\nDepth: ' + (depthDevice() || 'not run');
+// Help (P3D-019) and Report a problem (P3D-020).
+const openHelp = setupHelp($('help'));
+const VIEWS = { shaded: '3D look', rotate: 'Rotate 3D', height: 'Heightmap', photo: 'Photo' };
+// The step the person was on: the furthest card showing, and the picture's view.
+function screenNow() {
+  const step = !$('stepExport').hidden ? 'Size and export' : !$('stepAdjust').hidden ? 'Adjust' : !$('stepDepth').hidden ? 'Depth' : 'Photo';
+  return step + (state.photo ? ' (' + (cropping ? 'Crop' : VIEWS[state.view] || state.view) + ' view)' : '');
 }
-$('copyReport').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(reportBody()); $('reportStatus').textContent = 'Copied.'; } catch { $('reportStatus').textContent = 'Could not copy.'; }
-});
-$('sendReport').addEventListener('click', async () => {
-  $('reportStatus').textContent = 'Sending…';
-  try {
-    const res = await fetch('https://api.web3forms.com/submit', {
-      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ access_key: W3F_KEY, subject: REPORT_SUBJECT, from_name: APP_NAME, botcheck: '', message: reportBody() }),
-    });
-    const j = await res.json();
-    if (!(j && j.success)) throw 0;
-    $('reportStatus').textContent = 'Sent. Thank you.'; $('reportText').value = '';
-  } catch {
-    try { await navigator.clipboard.writeText(reportBody()); } catch {}
-    $('reportStatus').textContent = 'Could not send. The report text is copied so you can paste it in an email.';
-  }
-});
+const openReport = setupReport($('report'), () => ({
+  screen: screenNow(),
+  depth: state.depth ? state.depthLabel || 'restored after a reload' : 'not run',
+}));
+$('helpBtn').addEventListener('click', () => openHelp());
+$('menuHelp').addEventListener('click', () => { $('menu').close(); openHelp(); });
+$('menuReport').addEventListener('click', () => { $('menu').close(); openReport(); });
+$('helpReport').addEventListener('click', () => { $('help').close(); openReport(); });
+$('closeHelp').addEventListener('click', () => $('help').close());
+sendGuide();
 
 // ---------- Offline and updates ----------
 if ('serviceWorker' in navigator) {

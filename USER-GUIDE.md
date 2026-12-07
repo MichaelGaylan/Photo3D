@@ -1,7 +1,7 @@
 <!-- Made by tools/make-user-guide-md.mjs from js/help-text.js. Edit that file, not this one. -->
 # Photo3D user guide
 
-Version 0.3.0.
+Version 0.4.0.
 
 ## Getting started
 
@@ -110,17 +110,22 @@ Once the app and the AI model have loaded once, Photo3D works without a connecti
 
 ## Report a problem and My tickets
 
-Tap **Report a problem** in the menu (☰) or at the bottom of Help.
+Tap **Report a problem** in the menu (☰) or at the bottom of Help. It goes to the Photo3D support desk.
 
 1. Write what went wrong or what you need.
-2. Add your email if you want an answer by email.
-3. Tap **Send**. The app adds its version, the step you were on, your device and the depth mode, so you don't have to.
+2. Add your email if you want answers by email too.
+3. Tap **Add screenshot** to attach one picture of the problem, if it helps (**Remove** takes it off).
+4. Tap **Send**. The app adds its version, the step you were on, your device and the depth mode, so you don't have to.
 
-Never type card, bank or Social Security numbers; the app blanks long numbers before sending anyway. Your photo is not sent.
+You get a ticket number, like SUP-0012. Sometimes an answer comes right away; otherwise a person replies.
 
-If sending fails or you are offline, the report text is copied so you can paste it into an email. **Copy report text** does the same at any time.
+**My tickets**, below the form, lists the reports sent from this device with their status: New, Answered, Waiting on a person or Closed. Tap one to read the answers, **Send reply**, **Close ticket** when it is sorted, or **Reopen** it. My tickets belongs to this device and browser: on another device, or after clearing the app's data, the list starts empty, but email replies still reach you.
 
-Once the Photo3D support desk is on, you can also add a screenshot, you get a ticket number (like SUP-0012), and **My tickets** lists your reports with their answers so you can reply or close them.
+Never type card, bank or Social Security numbers; the app blanks long numbers before sending anyway. Your photo is not sent, only a screenshot you add.
+
+You can send up to 5 reports an hour. If the desk says to try later, wait a while.
+
+If the desk can't be reached, the report goes by email instead (without the screenshot). If that fails too, the report text is copied so you can paste it into an email. **Copy report text** does the same at any time.
 
 ## Troubleshooting
 
@@ -135,4 +140,4 @@ Still stuck? Use **Report a problem**.
 
 ## Privacy
 
-Your photos never leave your device. The app goes online only to download the AI model and the 3D viewer the first time, and to send a report when you tap Send. A report carries what you typed, your email if you gave it, the app version, the step you were on and your device type.
+Your photos never leave your device. The app goes online only to download the AI model and the 3D viewer the first time, and to send a report when you tap Send. A report carries what you typed, your email and screenshot if you added them, the app version, the step you were on and your device type. It goes to the Photo3D support desk, which is run by the app's maker.

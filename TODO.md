@@ -5,7 +5,6 @@ Project code: **P3D**
 Standing rule (Gaylan, 2026-11-28): only free services, and only models, libraries, fonts and assets whose licenses allow commercial use (no non-commercial or research-only licenses), so reliefs made with the app can be sold.
 
 ## 🔴 Needs you
-- [ ] P3D-021 · Let the support desk take Photo3D tickets · Infra · S · added 2026-12-07 — Photo3D has no business link code, so today's desk (Tallward relay, tickets from `tallward` and `saltward` only) can't take its tickets. In the **Tallward** chat, ask: "Please let the support desk accept tickets from Photo3D (app tag `photo3d`), an app with no business or link code, and write how it signs into FORMAT.md → Support desk." Then tell this project; Claude fills in `DESK_URL` and `DESK_TOKEN` in js/config.js and Report a problem switches to the desk (ticket numbers, screenshot, My tickets, guide sent to the assistant)
 
 ## 🔵 Build list
 
@@ -14,6 +13,9 @@ Standing rule (Gaylan, 2026-11-28): only free services, and only models, librari
 - [ ] P3D-018 · AI background cut-out (part of P3D-006) · UI · M · added 2026-11-28 — on hold 2026-11-28 (Gaylan). RMBG-2.0 is ruled out (non-commercial license). If picked up later, use a commercial-use model: BiRefNet (MIT, large download) or MODNet / U2-Net-p (Apache 2.0, small, rougher). The depth-based Remove background slider and Crop cover most cases meanwhile
 
 ## 🟣 Done
+### 0.4.0 · build 2026.12.07-2
+- [x] P3D-021 · Support desk takes Photo3D tickets · Infra · S — done on Tallward's side (Tallward 0.32.0, TPL-138, tipline PR 57, 2026-12-07)
+- [x] P3D-022 · Report a problem and My tickets on the support desk: each install signs with its own device key (no secret in the app), app tag `photo3d` on every call, ticket number, screenshot, My tickets from the desk with reply, close and reopen, the desk's "try later" (429) message shown, guide sent once per new version, Web3Forms email only when the desk can't be reached. Help topic updated. Tested against a stub desk · UI · M
 ### 0.3.0 · build 2026.12.07-1
 - [x] P3D-019 · Help section: the user guide in the app (? at the top and Help in the menu), 13 topics, search, one topic open at a time; the same text makes USER-GUIDE.md and docs/Photo3D-User-Guide.pdf (tools/) · Docs · M
 - [x] P3D-020 · Report a problem on its own screen (menu and Help), after SUPPORT-DESK-FOR-APPS.md: optional email for an answer, step, version, device and depth mode attached, card, bank and SSN numbers blanked, Copy report text fallback. Support desk client built (create, screenshot, My tickets, reply, close, guide upload) and tested against a stub desk; off until P3D-021, sends by Web3Forms until then · UI · M

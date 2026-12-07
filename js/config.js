@@ -1,9 +1,10 @@
 // Release: bump VERSION and BUILD, add a WHATS_NEW line, and bump CACHE in sw.js.
 export const APP_NAME = 'Photo3D';
-export const VERSION = '0.2.0';
-export const BUILD = '2026.11.28-5';
+export const VERSION = '0.3.0';
+export const BUILD = '2026.12.07-1';
 
 export const WHATS_NEW = [
+  ['0.3.0', 'Help: a full guide to every step, button and setting (? at the top, or the menu). Report a problem has its own screen, takes your email for an answer, and says which step you were on.'],
   ['0.2.0', 'Clean up and Crop for your photo, Extra detail for AI depth, a 3D view you can turn, machine profiles with a test card, screen themes, liquid glass buttons, controls you can dock left, right or bottom, and an About section in the menu.'],
   ['0.1.4', 'Report a problem now sends straight from the app (menu ☰).'],
   ['0.1.3', 'AI depth now runs in its own space and hands all of its memory back when done, so iPhone has room for the sliders. The update notice now stays until you tap Update now or Later, and the menu keeps an Install the update button.'],
@@ -16,6 +17,15 @@ export const WHATS_NEW = [
 // Leave empty until it is set up: the app then only offers "Copy report text".
 export const W3F_KEY = '19e35d7e-216c-43ee-b93e-fab02f7eaa91';
 export const REPORT_SUBJECT = 'Photo3D'; // every report email has exactly this subject
+
+// Gaylan's support desk (P3D-020; tipline repo, SUPPORT-DESK-FOR-APPS.md and
+// FORMAT.md → Support desk). OFF until the desk accepts the app tag 'photo3d'
+// and FORMAT.md says how an app with no business link code signs (P3D-021).
+// While DESK_URL is empty, Report a problem sends by Web3Forms (above).
+// Never put an AI key, an email key or the support inbox here.
+export const DESK_URL = ''; // e.g. 'https://tipline-relay.michaelgaylan.workers.dev/support'
+export const DESK_TOKEN = ''; // the Bearer value FORMAT.md gives for Photo3D, once it does
+export const DESK_APP = 'photo3d';
 
 // On-device depth model (Apache 2.0, commercial use allowed).
 // Rule: commercial-use licenses only. Do NOT switch to Depth Anything V2 Base or

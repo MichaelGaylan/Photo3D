@@ -1,7 +1,7 @@
 <!-- Made by tools/make-user-guide-md.mjs from js/help-text.js. Edit that file, not this one. -->
 # Photo3D user guide
 
-Version 0.4.0.
+Version 0.5.0.
 
 ## Getting started
 
@@ -120,6 +120,10 @@ Tap **Report a problem** in the menu (☰) or at the bottom of Help. It goes to 
 You get a ticket number, like SUP-0012. Sometimes an answer comes right away; otherwise a person replies.
 
 **My tickets**, below the form, lists the reports sent from this device with their status: New, Answered, Waiting on a person or Closed. Tap one to read the answers, **Send reply**, **Close ticket** when it is sorted, or **Reopen** it. My tickets belongs to this device and browser: on another device, or after clearing the app's data, the list starts empty, but email replies still reach you.
+
+**Notifications**: under My tickets, tap **Turn on notifications** and allow them, and this device shows a notification whenever someone replies to one of your tickets. Tap the notification to open that ticket. **Turn off** stops them. The notification only says a reply came; the reply itself shows in My tickets.
+
+On iPhone and iPad (iOS 16.4 or later), notifications only work when Photo3D is opened from the Home Screen: in Safari tap Share, then **Add to Home Screen**, and open it from there. If you blocked notifications, allow them again in Settings → Notifications → Photo3D (or your browser's site settings).
 
 Never type card, bank or Social Security numbers; the app blanks long numbers before sending anyway. Your photo is not sent, only a screenshot you add.
 

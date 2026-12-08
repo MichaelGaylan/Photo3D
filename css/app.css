@@ -157,3 +157,5 @@ dialog label.field textarea, dialog label.field input { color: var(--text); font
 .updateBar { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); background: var(--bg2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; z-index: 10; box-shadow: 0 6px 24px var(--shadow); }
 .updateBar .row { margin: 0; gap: 6px; }
 dialog h2:focus { outline: none; }
+.pushRow { display: flex; gap: 10px; align-items: center; margin: 6px 0 10px; }
+.pushRow .hint { margin: 0; }

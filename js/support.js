@@ -68,6 +68,46 @@ export function sendGuide() {
     .then(() => localStorage.setItem(GUIDE_SENT, VERSION)).catch(() => {});
 }
 
+// ---------- phone notifications when a ticket gets a reply (P3D-023) ----------
+// FORMAT.md → Personal apps → "Push when a ticket gets a reply" (TPL-149). The push
+// says only "Reply to SUP-0012"; sw.js shows it and opens My tickets on that ticket.
+const PUSH_ON = 'p3d.pushEndpoint';
+const pushCan = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+function keyBytes(b64) {
+  const s = atob(b64.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - b64.length % 4) % 4));
+  return Uint8Array.from(s, (c) => c.charCodeAt(0));
+}
+async function pushOn() {
+  if (Notification.permission === 'denied') throw new DeskError('Notifications are blocked for Photo3D. Allow them in your phone or browser settings, then try again.', -1);
+  if (await Notification.requestPermission() !== 'granted') throw new DeskError('Notifications were not allowed.', -1);
+  const { key } = await desk('push', {});
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && sub.options && sub.options.applicationServerKey) {
+    const a = new Uint8Array(sub.options.applicationServerKey), b = keyBytes(key);
+    if (a.length !== b.length || a.some((x, i) => x !== b[i])) { await sub.unsubscribe(); sub = null; } // the desk changed its key
+  }
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
+  await desk('push', { subscription: sub.toJSON() });
+  localStorage.setItem(PUSH_ON, sub.endpoint);
+}
+async function pushOff() {
+  await desk('push', { off: true });
+  localStorage.removeItem(PUSH_ON);
+  try { const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch {}
+}
+// On start: if the browser changed the subscription since it was sent, send the new one.
+export async function pushCheck() {
+  const sent = localStorage.getItem(PUSH_ON);
+  if (!sent || !deskOn() || !pushCan() || Notification.permission !== 'granted') return;
+  try {
+    const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+    if (!sub) { localStorage.removeItem(PUSH_ON); return; }
+    if (sub.endpoint !== sent) { await desk('push', { subscription: sub.toJSON() }); localStorage.setItem(PUSH_ON, sub.endpoint); }
+  } catch {}
+}
+
 const myTickets = () => { try { return JSON.parse(localStorage.getItem(TICKETS) || '[]'); } catch { return []; } };
 function keepTicket(t) {
   const l = myTickets().filter((x) => x.no !== t.no);
@@ -141,7 +181,7 @@ export function setupReport(dialog, context) {
           keepTicket(ticket);
           const ai = (ticket.msgs || []).find((m) => m.from === 'assistant');
           say('Sent as ' + ticket.no + '. ' + (ai ? 'There is already an answer below.' : 'A person will reply in My tickets' + (email ? ' and by email.' : '.')));
-          renderTickets(true);
+          renderTickets(true); renderPush();
           if (ai) openTicket(ticket.no);
         } catch (err) {
           // Only when the desk can't be reached does the report go by email; its own answers (like 429) are shown.
@@ -201,12 +241,43 @@ export function setupReport(dialog, context) {
   $('ticketReopen').addEventListener('click', () => act('set', { status: 'person' }));
   $('ticketBack').addEventListener('click', () => { $('ticketView').hidden = true; openNo = null; });
 
+  // Reply notifications: a button under My tickets.
+  function renderPush(note) {
+    const row = $('pushRow'); row.hidden = !deskOn(); if (row.hidden) return;
+    const on = !!localStorage.getItem(PUSH_ON) && pushCan() && Notification.permission === 'granted';
+    $('pushBtn').hidden = !pushCan();
+    if (!pushCan()) {
+      $('pushText').textContent = IOS && !navigator.standalone
+        ? 'To get a notification when someone replies, add Photo3D to your Home Screen (Share → Add to Home Screen) and open it from there.'
+        : 'This browser can\'t show notifications. Replies still show here' + ($('reportEmail').value ? ' and come by email.' : '.');
+      return;
+    }
+    $('pushText').textContent = note || (on ? 'Notifications are on: you\'ll get one when someone replies.' : 'Get a notification on this device when someone replies.');
+    $('pushBtn').textContent = on ? 'Turn off' : 'Turn on notifications';
+    $('pushBtn').classList.toggle('primary', !on);
+  }
+  $('pushBtn').addEventListener('click', async () => {
+    const on = !!localStorage.getItem(PUSH_ON) && Notification.permission === 'granted';
+    $('pushBtn').disabled = true;
+    try { if (on) { await pushOff(); renderPush('Notifications are off.'); } else { await pushOn(); renderPush('Notifications are on: you\'ll get one when someone replies.'); } }
+    catch (err) { renderPush(err instanceof DeskError ? err.message : 'Could not turn on notifications on this device.'); }
+    finally { $('pushBtn').disabled = false; }
+  });
+  // sw.js tells an open app which ticket's notification was tapped.
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => {
+    if (e.data && e.data.type === 'ticket' && e.data.no) open(e.data.no);
+  });
+
   $('closeReport').addEventListener('click', () => dialog.close());
-  return () => {
+  // Opens Report a problem; with a ticket number, opens that ticket in My tickets.
+  function open(no) {
     ctxNow = context(); say('');
     $('reportCtx').textContent = 'Sent with it: ' + ctxLine() + '.';
     $('ticketView').hidden = true;
     if (deskOn()) renderTickets(true);
+    renderPush();
     if (!dialog.open) dialog.showModal();
-  };
+    if (no && deskOn()) openTicket(no);
+  }
+  return open;
 }

@@ -26,9 +26,9 @@ export const WHATS_NEW = [
 export const W3F_KEY = '19e35d7e-216c-43ee-b93e-fab02f7eaa91';
 export const REPORT_SUBJECT = 'Photo3D'; // every report email has exactly this subject
 
-// Buy me a coffee (P3D-029): Gaylan's Square payment link, the same one Dulypad uses
-// (dulypad js/brand.js donateUrl). A plain link: no Square script, no keys. Empty = no donate links.
-export const DONATE_URL = 'https://square.link/u/LhUCuHXN';
+// Buy me a coffee (P3D-029): Photo3D's own Square payment link (Gaylan, 2026-12-08).
+// A plain link: no Square script, no keys. Empty = no donate links.
+export const DONATE_URL = 'https://square.link/u/vi8tpknC';
 
 // Gaylan's support desk on Tallward's relay (P3D-020, P3D-022; tipline repo,
 // SUPPORT-DESK-FOR-APPS.md and FORMAT.md → Support desk → "Personal apps with no

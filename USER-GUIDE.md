@@ -1,7 +1,7 @@
 <!-- Made by tools/make-user-guide-md.mjs from js/help-text.js. Edit that file, not this one. -->
 # Photo3D user guide
 
-Version 0.6.0.
+Version 0.7.0.
 
 ## Getting started
 
@@ -51,6 +51,19 @@ Pick how the depth is worked out, then tap **Make relief**.
 - **Quick** needs no download and is instant, but softer: it treats brighter parts as higher. Good for logos, text and flat artwork.
 
 If the page closed while AI depth was running (this can happen on older iPhones), Photo3D brings your photo back and switches to a lighter mode or to Quick.
+
+## Lighting stack: several photos, light moved
+
+For coins, medals, carvings, embossed leather, leaves and fabric, a lighting stack gives much crisper and truer detail than one photo. Instead of guessing the depth, Photo3D measures the slope of the surface from how its shading changes as the light moves.
+
+- Put the phone on a stand or a stack of books, pointing down at the object, so it does not move between shots.
+- Use one light: a phone torch, a desk lamp or a window with the curtains half shut. Dim other lights.
+- Take 3 to 6 photos, moving only the light: left, top, right, bottom (and the corners for 5 or 6). Keep the light at about the same height, a little above the object, not straight overhead.
+- In 1 · Photo tap **Lighting stack** and choose all the photos at once.
+
+Photo3D lines the photos up and guesses where the light was in each. Under 2 · Depth, check the direction under each photo and fix any that are wrong, then tap **Make relief**. The relief style switches to **Classic**, which keeps the stack's fine detail best.
+
+Shiny metal works, but very glossy spots and deep shadows carry no information, so a slightly matte object gives the best result. Clean up and Crop set the stack aside, because an edited photo no longer lines up with the others.
 
 ## 3 · Adjust: relief style and the sliders
 
@@ -145,6 +158,7 @@ If the desk can't be reached, the report goes by email instead (without the scre
 - **AI depth fails or the page closes**: try **Quick**, or turn off Extra detail. Close other apps and tabs first on an older phone.
 - **The first AI depth is stuck downloading**: it needs a connection for about 27 to 50 MB the first time. Try again on Wi-Fi.
 - **The relief looks noisy**: raise **Smoothing**, lower **Photo texture**, or tap **Clean up** on the photo.
+- **A lighting stack looks tilted, bumpy or inside out**: a light direction is probably set wrong under 2 · Depth. Fix it and tap Make relief again.
 - **Thin parts (towers, fences, lattices) look flat**: switch the relief style to **Classic**, or raise **Outline height**.
 - **The background carves as bumps**: raise **Remove background**, or **Crop** it out.
 - **Carving is too deep or too shallow**: change **Relief depth**, and run the **Test card** to match your machine.

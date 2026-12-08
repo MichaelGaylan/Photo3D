@@ -55,6 +55,7 @@
     <div class="row wrap">
       <label class="btn primary">Take photo<input id="camIn" type="file" accept="image/*" capture="environment" hidden></label>
       <label class="btn">Choose photo<input id="fileIn" type="file" accept="image/*" hidden></label>
+      <label class="btn">Lighting stack<input id="stackIn" type="file" accept="image/*" multiple hidden></label>
     </div>
     <div id="photoTools" hidden>
       <div class="row wrap">
@@ -65,6 +66,7 @@
       <label class="slider">Cleanup strength <input type="range" id="cleanStrength" min="10" max="100" value="60"></label>
     </div>
     <p class="hint">Faces, pets and objects work best with even light and a plain background. Clean up removes dust and specks and evens out the light. Your photo stays on this device.</p>
+    <p class="hint">Lighting stack: for coins, carvings, leaves and fabric. Keep the phone still (a stand or a stack of books), and take 3 to 6 photos with one light moved around the object: left, top, right, bottom. A phone torch or a desk lamp in a dark room works. Then choose all the photos at once.</p>
   </section>
 
   <section class="card" id="stepDepth" hidden>
@@ -72,6 +74,11 @@
     <div>
       <label class="pick"><input type="radio" name="mode" value="ai" checked> AI depth <small>(downloads ~27–50 MB once)</small></label>
       <label class="pick"><input type="radio" name="mode" value="quick"> Quick <small>(no download, softer)</small></label>
+      <label class="pick" id="stackPick" hidden><input type="radio" name="mode" value="stack"> Lighting stack <small id="stackCount"></small></label>
+      <div id="stackBox" hidden>
+        <p class="hint">Where was the light in each photo? Photo3D guessed; fix any that are wrong.</p>
+        <div id="stackList" class="stackList"></div>
+      </div>
       <label class="pick" id="tiledPick"><input type="checkbox" id="tiled"> Extra detail <small>(AI looks at the photo in 4 parts: sharper, about 5 times slower)</small></label>
     </div>
     <button id="runBtn" class="btn primary">Make relief</button>

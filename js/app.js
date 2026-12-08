@@ -1,6 +1,7 @@
 import { APP_NAME, VERSION, BUILD, WHATS_NEW, APP_URL } from './config.js';
 import { estimateDepth, depthDevice, avoidDevices, IS_IOS } from './depth.js';
 import { makeHeightmap, baseDepth, renderPreview, luminance, DEFAULTS } from './relief.js';
+import { alignStack, guessDirection, defaultDirection, photometricStereo, DIRS } from './stack.js';
 import { png16, png8, stl, download } from './export.js';
 import { applyTheme, themeGrid } from './theme.js';
 import { cleanupPhoto } from './cleanup.js';
@@ -84,6 +85,7 @@ function savePhoto() {
 }
 
 async function loadPhoto(f, name, save) {
+  dropStack();
   state.name = name;
   const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' });
   const s = Math.min(1, MAX_PHOTO / Math.max(bmp.width, bmp.height));
@@ -97,6 +99,78 @@ async function loadPhoto(f, name, save) {
   photoChanged();
   setStatus('Photo ready: ' + c.width + ' × ' + c.height + ' px.');
   if (save) savePhoto();
+}
+
+// ---------- Lighting stack (P3D-025) ----------
+const STACK_MAX = IS_IOS ? 1280 : 1600; // longest side of each stack photo (memory: up to 8 of them)
+const DIR_LABELS = { left: '← Left', topleft: '↖ Top left', top: '↑ Top', topright: '↗ Top right', right: '→ Right', bottomright: '↘ Bottom right', bottom: '↓ Bottom', bottomleft: '↙ Bottom left' };
+$('stackIn').addEventListener('change', async (e) => {
+  const fs = [...e.target.files]; e.target.value = '';
+  if (!fs.length) return;
+  if (fs.length < 3 || fs.length > 8) { $('stepDepth').hidden = false; setStatus('Choose 3 to 8 photos for a lighting stack (you chose ' + fs.length + ').'); return; }
+  try { await loadStack(fs); } catch (err) { console.error(err); setStatus('Could not use these photos: ' + (err && err.message || err)); }
+});
+
+async function loadStack(fs) {
+  $('stepDepth').hidden = false; setStatus('Reading ' + fs.length + ' photos…');
+  const bmps = [];
+  for (const f of fs) bmps.push(await createImageBitmap(f, { imageOrientation: 'from-image' }));
+  const W0 = bmps[0].width, H0 = bmps[0].height;
+  if (bmps.some((b) => Math.abs(b.width / b.height - W0 / H0) > 0.02)) {
+    bmps.forEach((b) => b.close && b.close());
+    throw new Error('the photos have different shapes. Take them all from the same spot, without zoom or crop.');
+  }
+  const s = Math.min(1, STACK_MAX / Math.max(W0, H0)), w = Math.round(W0 * s), h = Math.round(H0 * s);
+  const cvs = bmps.map((b) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.getContext('2d').drawImage(b, 0, 0, w, h); b.close && b.close(); return c;
+  });
+  const lums = cvs.map((c) => luminance(c.getContext('2d').getImageData(0, 0, w, h)));
+  setStatus('Lining up the photos…');
+  await new Promise((r) => setTimeout(r, 30));
+  const al = alignStack(lums, w, h);
+  // The picture for texture and preview: all photos lined up and averaged (evenly lit).
+  const mean = document.createElement('canvas'); mean.width = w; mean.height = h;
+  const g = mean.getContext('2d');
+  cvs.forEach((c, j) => { g.globalAlpha = 1 / (j + 1); g.drawImage(c, al.shifts[j][0], al.shifts[j][1]); });
+  g.globalAlpha = 1;
+  const mlum = new Float32Array(w * h);
+  for (const a of al.lums) for (let i = 0; i < mlum.length; i++) mlum[i] += a[i] / al.lums.length;
+  const dirs = al.lums.map((a, i) => guessDirection(a, mlum, w, h) || defaultDirection(i, al.lums.length));
+  const thumbs = cvs.map((c) => { const t = document.createElement('canvas'), k = 160 / Math.max(w, h); t.width = Math.round(w * k); t.height = Math.round(h * k); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height); freeCanvas(c); return t.toDataURL('image/jpeg', 0.8); });
+
+  state.name = (fs[0].name || 'relief').replace(/\.[^.]+$/, '').replace(/[^\w-]+/g, '_') + '_stack';
+  if (cropping) endCrop();
+  freeCanvas(state.undo); state.undo = null; $('undoPhoto').hidden = true;
+  state.photo = mean;
+  photoChanged();
+  state.stack = { lums: al.lums, w, h, dirs };
+  showStack(thumbs);
+  savePhoto();
+  const moved = al.shifts.filter(([x, y]) => Math.hypot(x, y) > w * 0.03).length;
+  setStatus(al.lums.length + ' photos ready' + (moved ? '. Some moved a lot between shots, so the relief may be soft; a stand helps.' : ', lined up.') + ' Check the light directions, then tap Make relief.');
+}
+
+function showStack(thumbs) {
+  const list = $('stackList'); list.innerHTML = '';
+  state.stack.dirs.forEach((d, j) => {
+    const fig = document.createElement('figure'), img = new Image(), sel = document.createElement('select');
+    img.src = thumbs[j]; img.alt = 'Photo ' + (j + 1);
+    for (const k of Object.keys(DIRS)) sel.add(new Option(DIR_LABELS[k], k));
+    sel.value = d; sel.setAttribute('aria-label', 'Light direction, photo ' + (j + 1));
+    sel.addEventListener('change', () => { state.stack.dirs[j] = sel.value; });
+    fig.append(img, sel); list.append(fig);
+  });
+  $('stackCount').textContent = '(' + thumbs.length + ' photos, light moved)';
+  $('stackPick').hidden = false;
+  document.querySelector('input[name=mode][value=stack]').checked = true; modeChanged();
+}
+
+function dropStack() {
+  if (!state.stack) return;
+  state.stack = null; $('stackPick').hidden = true; $('stackBox').hidden = true; $('stackList').innerHTML = '';
+  const m = document.querySelector('input[name=mode][value=stack]');
+  if (m.checked) { document.querySelector('input[name=mode][value=ai]').checked = true; modeChanged(); }
 }
 
 function freeCanvas(c) { if (c) c.width = c.height = 0; } // hands the pixels back right away (iPhone)
@@ -113,6 +187,8 @@ function photoChanged() {
 
 // Replace the photo with an edited copy (cleanup or crop). One step of Undo.
 function editPhoto(c) {
+  if (state.stack) setStatus('The lighting stack was set aside: an edited photo no longer lines up with it.');
+  dropStack();
   freeCanvas(state.undo);
   state.undo = state.photo; state.photo = c; $('undoPhoto').hidden = false;
   photoChanged(); savePhoto();
@@ -237,7 +313,10 @@ function setStatus(text, frac) {
   if (frac != null) { const b = document.createElement('div'); b.className = 'bar'; b.innerHTML = '<i></i>'; b.firstChild.style.width = Math.round(frac * 100) + '%'; $('status').append(b); }
 }
 
-function modeChanged() { $('tiledPick').hidden = document.querySelector('input[name=mode]:checked').value !== 'ai'; }
+function modeChanged() {
+  const m = document.querySelector('input[name=mode]:checked').value;
+  $('tiledPick').hidden = m !== 'ai'; $('stackBox').hidden = m !== 'stack';
+}
 for (const r of document.querySelectorAll('input[name=mode]')) r.addEventListener('change', modeChanged);
 modeChanged();
 
@@ -266,11 +345,18 @@ $('runBtn').addEventListener('click', async () => {
     if (mode === 'ai') localStorage.setItem(ATTEMPT, 'loading');
     setStatus(mode === 'ai' ? 'Loading the depth model…' : 'Working…');
     state.depth = null; cache.clear();
-    state.depth = await estimateDepth(state.photo, mode, onProgress, tiled);
-    state.depthLabel = mode === 'ai' ? 'AI on ' + (depthDevice() === 'webgpu' ? 'GPU' : 'CPU') + (tiled ? ', extra detail' : '') : 'Quick';
+    if (mode === 'stack') {
+      if (!state.stack) throw new Error('choose the lighting stack photos again');
+      await new Promise((r) => setTimeout(r, 30));
+      const st = state.stack;
+      state.depth = photometricStereo(st.lums, st.dirs, st.w, st.h);
+      setStyle('classic', false); // the stack already has true fine detail; Sculpted would soften it
+    } else state.depth = await estimateDepth(state.photo, mode, onProgress, tiled);
+    state.depthLabel = mode === 'stack' ? 'Lighting stack' : mode === 'ai' ? 'AI on ' + (depthDevice() === 'webgpu' ? 'GPU' : 'CPU') + (tiled ? ', extra detail' : '') : 'Quick';
     kv('session', { depth: state.depth, t: Date.now() }).catch(() => {});
     const secs = ((performance.now() - t0) / 1000).toFixed(1);
-    setStatus((mode === 'ai' ? 'AI depth' + (tiled ? ' with extra detail' : '') + ' done on ' + (depthDevice() === 'webgpu' ? 'GPU' : 'CPU') : 'Quick depth done') + ' in ' + secs + ' s.');
+    if (mode === 'stack') setStatus('Lighting stack done in ' + secs + ' s. Relief style set to Classic, which keeps its fine detail best.');
+    else setStatus((mode === 'ai' ? 'AI depth' + (tiled ? ' with extra detail' : '') + ' done on ' + (depthDevice() === 'webgpu' ? 'GPU' : 'CPU') : 'Quick depth done') + ' in ' + secs + ' s.');
     depthReady();
     $('stage').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   } catch (err) {
@@ -289,10 +375,10 @@ $('invert').addEventListener('change', () => { state.opts.invert = $('invert').c
 
 // Relief style (P3D-024): Sculpted (relief-software style) or Classic (0.5.0 and before).
 const STYLE = 'p3d.style';
-function setStyle(v) {
+function setStyle(v, remember = true) {
   if (!['sculpt', 'classic'].includes(v)) v = 'sculpt';
   state.opts.style = v;
-  try { localStorage.setItem(STYLE, v); } catch {}
+  if (remember) try { localStorage.setItem(STYLE, v); } catch {}
   $('styleSeg').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.style === v));
   $('edgesPick').hidden = v !== 'sculpt';
   bubble($('styleSeg'));

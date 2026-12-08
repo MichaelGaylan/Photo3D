@@ -1,4 +1,5 @@
 // Turns a raw depth map into an engraving heightmap (0 = lowest, 1 = highest).
+import { sculpt } from './sculpt.js';
 
 // Bilinear resample of a float map to w x h.
 export function resample(src, w, h) {
@@ -61,6 +62,8 @@ export const DEFAULTS = {
   gamma: 100,      // 50-200 (100 = linear)
   background: 0,   // cut off the farthest N %, 0-60
   invert: false,   // for lithophanes / negative molds
+  style: 'sculpt', // 'sculpt' (relief-software style, P3D-024) or 'classic' (0.5.0 and before)
+  edges: 15,       // Sculpted: how much of a tall outline jump is kept, 0-100
 };
 
 // depth: {w,h,data}; lum: Float32Array at w x h (photo brightness) or null.
@@ -73,6 +76,18 @@ export function baseDepth(depth, w, h) {
   return d;
 }
 
+const sculptCache = new WeakMap();
+// Big exports are sculpted at up to ~2.4 MP (1.2 MP on iPhone) and scaled up: the AI depth
+// holds no finer detail than that, and the full size would need too much memory.
+const SCULPT_MAX_PX = (typeof navigator !== 'undefined' && /iP(hone|ad|od)/.test(navigator.userAgent)) ? 1.2e6 : 2.4e6;
+function sculptAt(d, lum, w, h, o, memo) {
+  const k = Math.sqrt(SCULPT_MAX_PX / (w * h));
+  if (k >= 1) return sculpt(d, lum, w, h, o, memo);
+  const sw = Math.max(2, Math.round(w * k)), sh = Math.max(2, Math.round(h * k));
+  const z = sculpt(resample({ w, h, data: d }, sw, sh), lum && resample({ w, h, data: lum }, sw, sh), sw, sh, o);
+  return resample({ w: sw, h: sh, data: z }, w, h);
+}
+
 // base: from baseDepth() (pass it to skip recomputing); it is not modified.
 export function makeHeightmap(depth, lum, w, h, o, base) {
   let d = base ? base.slice() : baseDepth(depth, w, h);
@@ -80,17 +95,30 @@ export function makeHeightmap(depth, lum, w, h, o, base) {
   const scale = w / 1000;
   if (o.smooth > 0) d = blur(d, w, h, o.smooth * scale * 2);
 
-  // Bas-relief: compress big depth jumps and boost local detail (unsharp mask on depth).
-  if (o.detail > 0) {
-    const base = blur(d, w, h, Math.max(2, 25 * scale), 3);
-    const k = o.detail / 100;
-    for (let i = 0; i < d.length; i++) d[i] = base[i] * (1 - 0.5 * k) + (d[i] - base[i]) * (1 + 3 * k) + 0.25 * k;
+  if (o.style === 'sculpt') {
+    // The sculpt step is the slow part; Contrast, Remove background and Invert don't change it.
+    const key = [w, h, o.smooth, o.detail, o.texture, o.edges].join();
+    const hit = base && sculptCache.get(base);
+    if (hit && hit.key === key && hit.lum === lum) d = hit.out.slice();
+    else {
+      const memo = (hit && hit.memo) || {};
+      d = sculptAt(d, lum, w, h, o, memo);
+      if (base) sculptCache.set(base, { key, lum, out: d.slice(), memo });
+    }
   }
-  // Photo texture: high-pass of the photo's brightness (hair, fabric, wood grain).
-  if (lum && o.texture > 0) {
-    const lb = blur(lum, w, h, Math.max(2, 6 * scale), 2);
-    const k = (o.texture / 100) * 0.35;
-    for (let i = 0; i < d.length; i++) d[i] += (lum[i] - lb[i]) * k;
+  else {
+    // Bas-relief: compress big depth jumps and boost local detail (unsharp mask on depth).
+    if (o.detail > 0) {
+      const base = blur(d, w, h, Math.max(2, 25 * scale), 3);
+      const k = o.detail / 100;
+      for (let i = 0; i < d.length; i++) d[i] = base[i] * (1 - 0.5 * k) + (d[i] - base[i]) * (1 + 3 * k) + 0.25 * k;
+    }
+    // Photo texture: high-pass of the photo's brightness (hair, fabric, wood grain).
+    if (lum && o.texture > 0) {
+      const lb = blur(lum, w, h, Math.max(2, 6 * scale), 2);
+      const k = (o.texture / 100) * 0.35;
+      for (let i = 0; i < d.length; i++) d[i] += (lum[i] - lb[i]) * k;
+    }
   }
   // Re-normalize.
   const lo2 = percentile(d, 0.005), hi2 = percentile(d, 0.998), sp2 = hi2 - lo2 || 1;

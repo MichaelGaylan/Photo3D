@@ -7,12 +7,17 @@ Standing rule (Gaylan, 2026-11-28): only free services, and only models, librari
 ## 🔴 Needs you
 
 ## 🔵 Build list
+- [ ] P3D-025 · Lighting-stack mode (photometric stereo): 3 to 6 photos from a fixed phone with the light moved around (flashlight, or a lamp in a dark room); the true surface slopes come from how the shading changes, for very crisp coins, carvings, leaves and fabric. Classical math, on the phone, no model. Needs a tripod or a steady rest · Data · L · added 2026-12-08
+- [ ] P3D-026 · AI surface-normal detail pass: a normal-estimation model added to the depth model, for real shape inside faces and objects (the depth model sees faces as nearly flat). Candidates with commercial-use licenses: Metric3D v2 ViT-S (ONNX for transformers.js, 76 MB fp16; its card says CC0, upstream weights license still to confirm) and MoGe-2 ViT-S normal (MIT, 141 MB). Needs a test on phones (download size and memory) · Data · L · added 2026-12-08
 
 ## 🟡 Hold
 - [ ] P3D-004 · Server "High detail" mode on Render (Depth Anything 3 Mono-Large or MoGe-2) · Infra · L · added 2026-11-27 — on hold 2026-11-28 (Gaylan). Needs a paid Render instance, which is ruled out for now (no paid services). Candidate models are commercial-use (DA3 Mono-Large Apache 2.0, MoGe-2 MIT); the CC BY-NC Large variants are ruled out
 - [ ] P3D-018 · AI background cut-out (part of P3D-006) · UI · M · added 2026-11-28 — on hold 2026-11-28 (Gaylan). RMBG-2.0 is ruled out (non-commercial license). If picked up later, use a commercial-use model: BiRefNet (MIT, large download) or MODNet / U2-Net-p (Apache 2.0, small, rougher). The depth-based Remove background slider and Crop cover most cases meanwhile
 
 ## 🟣 Done
+### 0.6.0 · build 2026.12.08-2
+- [x] P3D-024 · Sculpted relief style (Gaylan, 2026-12-08: close the gap with Vectric Aspire / Carveco). Gradient-domain bas-relief: depth edges snapped to the photo (guided filter), outline jumps cut to a low step, slopes log-compressed, fine and broad form boosted, edge-aware photo shading added, then reintegrated (DCT Poisson solve). No new model or download. Default style; Classic kept as a switch. New Outline height slider. Help topic updated · Data · M
+- [x] P3D-027 · Share app in the menu (Gaylan, 2026-12-08): the phone's share sheet with the app's public link, or Copy link where sharing isn't available, with the link shown if copying is blocked. Help topic updated · UI · S
 ### 0.5.0 · build 2026.12.08-1
 - [x] P3D-023 · Phone notifications when a ticket gets a reply (Gaylan, 2026-12-08), using Tallward's desk push (FORMAT.md TPL-149): Turn on notifications under My tickets, subscription sent with the device key, new subscription re-sent when the browser changes it, Turn off; sw.js shows "Reply to SUP-…" and tapping it opens that ticket. iPhone/iPad Safari not on the Home Screen gets the Add to Home Screen hint. Help topic updated. Tested with a stub desk and a real push event to the service worker · UI · M
 ### 0.4.0 · build 2026.12.07-2

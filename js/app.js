@@ -1,4 +1,4 @@
-import { APP_NAME, VERSION, BUILD, WHATS_NEW } from './config.js';
+import { APP_NAME, VERSION, BUILD, WHATS_NEW, APP_URL } from './config.js';
 import { estimateDepth, depthDevice, avoidDevices, IS_IOS } from './depth.js';
 import { makeHeightmap, baseDepth, renderPreview, luminance, DEFAULTS } from './relief.js';
 import { png16, png8, stl, download } from './export.js';
@@ -56,7 +56,7 @@ function bubble(seg) {
   if (!on || !on.offsetWidth) { b.style.width = '0'; return; }
   b.style.left = on.offsetLeft + 'px'; b.style.width = on.offsetWidth + 'px';
 }
-const segs = [$('viewSeg'), $('dockSeg')];
+const segs = [$('viewSeg'), $('dockSeg'), $('styleSeg')];
 const segRO = new ResizeObserver(() => segs.forEach(bubble)); segs.forEach((s) => segRO.observe(s));
 function setDock(d) {
   if (!['left', 'right', 'bottom'].includes(d)) d = 'bottom';
@@ -280,12 +280,25 @@ $('runBtn').addEventListener('click', async () => {
 });
 
 // ---------- 3. Adjust and view ----------
-const SLIDERS = ['detail', 'texture', 'smooth', 'gamma', 'background'];
+const SLIDERS = ['detail', 'texture', 'edges', 'smooth', 'gamma', 'background'];
 for (const k of SLIDERS) {
   $(k).value = state.opts[k];
   $(k).addEventListener('input', () => { state.opts[k] = +$(k).value; schedule(); });
 }
 $('invert').addEventListener('change', () => { state.opts.invert = $('invert').checked; schedule(); });
+
+// Relief style (P3D-024): Sculpted (relief-software style) or Classic (0.5.0 and before).
+const STYLE = 'p3d.style';
+function setStyle(v) {
+  if (!['sculpt', 'classic'].includes(v)) v = 'sculpt';
+  state.opts.style = v;
+  try { localStorage.setItem(STYLE, v); } catch {}
+  $('styleSeg').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.style === v));
+  $('edgesPick').hidden = v !== 'sculpt';
+  bubble($('styleSeg'));
+}
+for (const b of $('styleSeg').querySelectorAll('button')) b.addEventListener('click', () => { setStyle(b.dataset.style); schedule(); });
+setStyle(localStorage.getItem(STYLE) || 'sculpt');
 for (const b of $('viewSeg').querySelectorAll('button')) b.addEventListener('click', () => { if (!b.disabled) setView(b.dataset.view); });
 
 function setView(v) {
@@ -452,6 +465,18 @@ const openReport = setupReport($('report'), () => ({
 $('helpBtn').addEventListener('click', () => openHelp());
 $('menuHelp').addEventListener('click', () => { $('menu').close(); openHelp(); });
 $('menuReport').addEventListener('click', () => { $('menu').close(); openReport(); });
+
+// Share app (P3D-027): the device's share sheet, else copy the link, else show it.
+$('menuShare').addEventListener('click', async () => {
+  const note = $('shareNote'), say = (t) => { note.textContent = t; note.hidden = false; };
+  const data = { title: 'Photo3D', text: 'Photo3D turns a photo into a 3D relief for laser engravers, CNC routers and 3D printers.', url: APP_URL };
+  note.hidden = true;
+  if (navigator.share && (!navigator.canShare || navigator.canShare(data))) {
+    try { await navigator.share(data); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(APP_URL); say('Link copied: ' + APP_URL); }
+  catch { say('Copy this link to share Photo3D: ' + APP_URL); }
+});
 $('helpReport').addEventListener('click', () => { $('help').close(); openReport(); });
 $('closeHelp').addEventListener('click', () => $('help').close());
 sendGuide();

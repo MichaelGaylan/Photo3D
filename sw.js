@@ -1,6 +1,6 @@
 // Service worker: works offline, updates on request.
 // Bump CACHE with every release (it follows the app version and build).
-const CACHE = 'photo3d-0.4.0-2026.12.07-2';
+const CACHE = 'photo3d-0.5.0-2026.12.08-1';
 const SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
   'js/app.js', 'js/config.js', 'js/depth.js', 'js/depth-worker.js', 'js/relief.js', 'js/export.js',
@@ -18,6 +18,24 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('message', (e) => { if (e.data === 'skipWaiting') self.skipWaiting(); });
+
+// Reply notifications from the support desk (P3D-023, tipline FORMAT.md TPL-149).
+// The push carries only { title, no, app }, never the reply itself.
+self.addEventListener('push', (e) => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch {}
+  e.waitUntil(self.registration.showNotification(d.title || 'Reply to your Photo3D report', {
+    body: 'Tap to read it in My tickets.', tag: d.no || 'photo3d-support', data: d, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png',
+  }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const no = (e.notification.data && e.notification.data.no) || '';
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    const w = list.find((c) => c.url.startsWith(self.registration.scope));
+    if (w) { w.postMessage({ type: 'ticket', no }); return w.focus(); }
+    return clients.openWindow(self.registration.scope + (no ? '?ticket=' + encodeURIComponent(no) : ''));
+  }));
+});
 
 // Same-origin files: cache first. The depth model and its runtime come from
 // Hugging Face and jsDelivr; transformers.js keeps those in its own cache.

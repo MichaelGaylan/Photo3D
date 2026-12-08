@@ -1,9 +1,10 @@
 // Release: bump VERSION and BUILD, add a WHATS_NEW line, and bump CACHE in sw.js.
 export const APP_NAME = 'Photo3D';
-export const VERSION = '0.4.0';
-export const BUILD = '2026.12.07-2';
+export const VERSION = '0.5.0';
+export const BUILD = '2026.12.08-1';
 
 export const WHATS_NEW = [
+  ['0.5.0', 'Get a notification on your phone when someone replies to your report: turn it on under My tickets in Report a problem. On iPhone and iPad, open Photo3D from your Home Screen first.'],
   ['0.4.0', 'Report a problem now goes to our support desk: you get a ticket number, can add a screenshot, and My tickets shows every reply.'],
   ['0.3.0', 'Help: a full guide to every step, button and setting (? at the top, or the menu). Report a problem has its own screen, takes your email for an answer, and says which step you were on.'],
   ['0.2.0', 'Clean up and Crop for your photo, Extra detail for AI depth, a 3D view you can turn, machine profiles with a test card, screen themes, liquid glass buttons, controls you can dock left, right or bottom, and an About section in the menu.'],

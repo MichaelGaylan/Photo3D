@@ -7,7 +7,7 @@ import { cleanupPhoto } from './cleanup.js';
 import { open3D, update3D, close3D, is3DOpen } from './view3d.js';
 import { PROFILES, savedProfile, saveProfile, testCard } from './profiles.js';
 import { setupHelp } from './help.js';
-import { setupReport, sendGuide } from './support.js';
+import { setupReport, sendGuide, pushCheck } from './support.js';
 
 applyTheme();
 
@@ -455,6 +455,12 @@ $('menuReport').addEventListener('click', () => { $('menu').close(); openReport(
 $('helpReport').addEventListener('click', () => { $('help').close(); openReport(); });
 $('closeHelp').addEventListener('click', () => $('help').close());
 sendGuide();
+pushCheck();
+// Opened from a reply notification (sw.js): show that ticket.
+{
+  const no = new URLSearchParams(location.search).get('ticket');
+  if (no && /^SUP-\d+$/.test(no)) { history.replaceState(null, '', location.pathname); openReport(no); }
+}
 
 // ---------- Offline and updates ----------
 if ('serviceWorker' in navigator) {

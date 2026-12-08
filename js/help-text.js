@@ -93,6 +93,8 @@ export const TOPICS = [
     '4. Tap **Send**. The app adds its version, the step you were on, your device and the depth mode, so you don\'t have to.',
     'You get a ticket number, like SUP-0012. Sometimes an answer comes right away; otherwise a person replies.',
     '**My tickets**, below the form, lists the reports sent from this device with their status: New, Answered, Waiting on a person or Closed. Tap one to read the answers, **Send reply**, **Close ticket** when it is sorted, or **Reopen** it. My tickets belongs to this device and browser: on another device, or after clearing the app\'s data, the list starts empty, but email replies still reach you.',
+    '**Notifications**: under My tickets, tap **Turn on notifications** and allow them, and this device shows a notification whenever someone replies to one of your tickets. Tap the notification to open that ticket. **Turn off** stops them. The notification only says a reply came; the reply itself shows in My tickets.',
+    'On iPhone and iPad (iOS 16.4 or later), notifications only work when Photo3D is opened from the Home Screen: in Safari tap Share, then **Add to Home Screen**, and open it from there. If you blocked notifications, allow them again in Settings → Notifications → Photo3D (or your browser\'s site settings).',
     'Never type card, bank or Social Security numbers; the app blanks long numbers before sending anyway. Your photo is not sent, only a screenshot you add.',
     'You can send up to 5 reports an hour. If the desk says to try later, wait a while.',
     'If the desk can\'t be reached, the report goes by email instead (without the screenshot). If that fails too, the report text is copied so you can paste it into an email. **Copy report text** does the same at any time.',

@@ -13,6 +13,8 @@ Standing rule (Gaylan, 2026-11-28): only free services, and only models, librari
 - [ ] P3D-018 · AI background cut-out (part of P3D-006) · UI · M · added 2026-11-28 — on hold 2026-11-28 (Gaylan). RMBG-2.0 is ruled out (non-commercial license). If picked up later, use a commercial-use model: BiRefNet (MIT, large download) or MODNet / U2-Net-p (Apache 2.0, small, rougher). The depth-based Remove background slider and Crop cover most cases meanwhile
 
 ## 🟣 Done
+### 0.5.0 · build 2026.12.08-1
+- [x] P3D-023 · Phone notifications when a ticket gets a reply (Gaylan, 2026-12-08), using Tallward's desk push (FORMAT.md TPL-149): Turn on notifications under My tickets, subscription sent with the device key, new subscription re-sent when the browser changes it, Turn off; sw.js shows "Reply to SUP-…" and tapping it opens that ticket. iPhone/iPad Safari not on the Home Screen gets the Add to Home Screen hint. Help topic updated. Tested with a stub desk and a real push event to the service worker · UI · M
 ### 0.4.0 · build 2026.12.07-2
 - [x] P3D-021 · Support desk takes Photo3D tickets · Infra · S — done on Tallward's side (Tallward 0.32.0, TPL-138, tipline PR 57, 2026-12-07)
 - [x] P3D-022 · Report a problem and My tickets on the support desk: each install signs with its own device key (no secret in the app), app tag `photo3d` on every call, ticket number, screenshot, My tickets from the desk with reply, close and reopen, the desk's "try later" (429) message shown, guide sent once per new version, Web3Forms email only when the desk can't be reached. Help topic updated. Tested against a stub desk · UI · M

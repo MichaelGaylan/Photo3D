@@ -1,7 +1,7 @@
 <!-- Made by tools/make-user-guide-md.mjs from js/help-text.js. Edit that file, not this one. -->
 # Photo3D user guide
 
-Version 0.7.0.
+Version 0.7.1.
 
 ## Getting started
 

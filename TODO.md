@@ -14,6 +14,8 @@ Standing rule (Gaylan, 2026-11-28): only free services, and only models, librari
 - [ ] P3D-018 · AI background cut-out (part of P3D-006) · UI · M · added 2026-11-28 — on hold 2026-11-28 (Gaylan). RMBG-2.0 is ruled out (non-commercial license). If picked up later, use a commercial-use model: BiRefNet (MIT, large download) or MODNet / U2-Net-p (Apache 2.0, small, rougher). The depth-based Remove background slider and Crop cover most cases meanwhile
 
 ## 🟣 Done
+### 0.7.1 · build 2026.12.08-4
+- [x] P3D-028 · Support desk address moved: Gaylan renamed the Cloudflare workers.dev subdomain (2026-12-08), so the desk is now https://tipline-relay.vybeon.workers.dev/support (DESK_URL in js/config.js). The old michaelgaylan.workers.dev address errors, which broke Report a problem, My tickets and reply notifications · Bug · S
 ### 0.7.0 · build 2026.12.08-3
 - [x] P3D-025 · Lighting stack (Gaylan, 2026-12-08): 3 to 8 photos from a steady phone with one light moved; photos lined up (coarse-to-fine shift on edges), light direction guessed from the light falloff and editable per photo, photometric stereo (Woodham) with shadows and shine left out, slopes reintegrated (DCT Poisson), near-light bowl removed (quadratic fit). Relief style switches to Classic for it. Help topic and troubleshooting added. Tested on a rendered coin stack · Data · L
 ### 0.6.0 · build 2026.12.08-2

@@ -1,4 +1,4 @@
-import { APP_NAME, VERSION, BUILD, WHATS_NEW } from './config.js';
+import { APP_NAME, VERSION, BUILD, WHATS_NEW, APP_URL } from './config.js';
 import { estimateDepth, depthDevice, avoidDevices, IS_IOS } from './depth.js';
 import { makeHeightmap, baseDepth, renderPreview, luminance, DEFAULTS } from './relief.js';
 import { png16, png8, stl, download } from './export.js';
@@ -465,6 +465,18 @@ const openReport = setupReport($('report'), () => ({
 $('helpBtn').addEventListener('click', () => openHelp());
 $('menuHelp').addEventListener('click', () => { $('menu').close(); openHelp(); });
 $('menuReport').addEventListener('click', () => { $('menu').close(); openReport(); });
+
+// Share app (P3D-027): the device's share sheet, else copy the link, else show it.
+$('menuShare').addEventListener('click', async () => {
+  const note = $('shareNote'), say = (t) => { note.textContent = t; note.hidden = false; };
+  const data = { title: 'Photo3D', text: 'Photo3D turns a photo into a 3D relief for laser engravers, CNC routers and 3D printers.', url: APP_URL };
+  note.hidden = true;
+  if (navigator.share && (!navigator.canShare || navigator.canShare(data))) {
+    try { await navigator.share(data); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(APP_URL); say('Link copied: ' + APP_URL); }
+  catch { say('Copy this link to share Photo3D: ' + APP_URL); }
+});
 $('helpReport').addEventListener('click', () => { $('help').close(); openReport(); });
 $('closeHelp').addEventListener('click', () => $('help').close());
 sendGuide();

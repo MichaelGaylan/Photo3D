@@ -101,10 +101,11 @@ Before a real piece, tap **Download test card** and run it on scrap of the same 
 
 It uses the size and export set above. Change your power, speed or passes until the steps look even, then make the real piece with the same settings.
 
-## Menu: themes, controls position, What's new
+## Menu: share, themes, controls position, What's new
 
 Tap **☰** at the top right for the menu.
 
+- **Share app** sends a link to Photo3D by message, email or any app on your device. Where sharing isn't available (some computers), it copies the link so you can paste it.
 - **Theme** changes the app's colors.
 - **Controls position** puts the controls to the left, right or below the picture on a tablet or computer. The ◧ ⬓ ◨ buttons at the top do the same. On a phone held upright the controls always sit below the picture.
 - **What's new** lists the changes in each version.

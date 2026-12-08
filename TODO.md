@@ -17,6 +17,7 @@ Standing rule (Gaylan, 2026-11-28): only free services, and only models, librari
 ## 🟣 Done
 ### 0.6.0 · build 2026.12.08-2
 - [x] P3D-024 · Sculpted relief style (Gaylan, 2026-12-08: close the gap with Vectric Aspire / Carveco). Gradient-domain bas-relief: depth edges snapped to the photo (guided filter), outline jumps cut to a low step, slopes log-compressed, fine and broad form boosted, edge-aware photo shading added, then reintegrated (DCT Poisson solve). No new model or download. Default style; Classic kept as a switch. New Outline height slider. Help topic updated · Data · M
+- [x] P3D-027 · Share app in the menu (Gaylan, 2026-12-08): the phone's share sheet with the app's public link, or Copy link where sharing isn't available, with the link shown if copying is blocked. Help topic updated · UI · S
 ### 0.5.0 · build 2026.12.08-1
 - [x] P3D-023 · Phone notifications when a ticket gets a reply (Gaylan, 2026-12-08), using Tallward's desk push (FORMAT.md TPL-149): Turn on notifications under My tickets, subscription sent with the device key, new subscription re-sent when the browser changes it, Turn off; sw.js shows "Reply to SUP-…" and tapping it opens that ticket. iPhone/iPad Safari not on the Home Screen gets the Add to Home Screen hint. Help topic updated. Tested with a stub desk and a real push event to the service worker · UI · M
 ### 0.4.0 · build 2026.12.07-2

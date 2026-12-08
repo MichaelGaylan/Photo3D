@@ -79,8 +79,9 @@ export const TOPICS = [
     'Before a real piece, tap **Download test card** and run it on scrap of the same material. It has ten depth steps, a smooth ramp, fine rings and thin lines, so you can see how deep each gray carves and how much detail your machine holds.',
     'It uses the size and export set above. Change your power, speed or passes until the steps look even, then make the real piece with the same settings.',
   ] },
-  { id: 'menu', title: 'Menu: themes, controls position, What\'s new', lines: [
+  { id: 'menu', title: 'Menu: share, themes, controls position, What\'s new', lines: [
     'Tap **☰** at the top right for the menu.',
+    '- **Share app** sends a link to Photo3D by message, email or any app on your device. Where sharing isn\'t available (some computers), it copies the link so you can paste it.',
     '- **Theme** changes the app\'s colors.',
     '- **Controls position** puts the controls to the left, right or below the picture on a tablet or computer. The ◧ ⬓ ◨ buttons at the top do the same. On a phone held upright the controls always sit below the picture.',
     '- **What\'s new** lists the changes in each version.',

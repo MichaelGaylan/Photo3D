@@ -1,9 +1,10 @@
 // Release: bump VERSION and BUILD, add a WHATS_NEW line, and bump CACHE in sw.js.
 export const APP_NAME = 'Photo3D';
-export const VERSION = '0.5.0';
-export const BUILD = '2026.12.08-1';
+export const VERSION = '0.6.0';
+export const BUILD = '2026.12.08-2';
 
 export const WHATS_NEW = [
+  ['0.6.0', 'Sculpted reliefs: a new relief style that works like pro relief software. Outlines become low steps instead of deep trenches, edges follow the photo, and fine detail and texture stand out. A new Outline height slider sets how far the subject stands out. Classic is still there under Adjust.'],
   ['0.5.0', 'Get a notification on your phone when someone replies to your report: turn it on under My tickets in Report a problem. On iPhone and iPad, open Photo3D from your Home Screen first.'],
   ['0.4.0', 'Report a problem now goes to our support desk: you get a ticket number, can add a screenshot, and My tickets shows every reply.'],
   ['0.3.0', 'Help: a full guide to every step, button and setting (? at the top, or the menu). Report a problem has its own screen, takes your email for an answer, and says which step you were on.'],

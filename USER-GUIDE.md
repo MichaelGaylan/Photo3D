@@ -1,7 +1,7 @@
 <!-- Made by tools/make-user-guide-md.mjs from js/help-text.js. Edit that file, not this one. -->
 # Photo3D user guide
 
-Version 0.5.0.
+Version 0.6.0.
 
 ## Getting started
 
@@ -52,10 +52,18 @@ Pick how the depth is worked out, then tap **Make relief**.
 
 If the page closed while AI depth was running (this can happen on older iPhones), Photo3D brings your photo back and switches to a lighter mode or to Quick.
 
-## 3 · Adjust: the sliders
+## 3 · Adjust: relief style and the sliders
 
-- **Detail**: flattens big jumps in depth and brings out small shapes, like a carved bas-relief. Higher shows more fine detail.
+Pick a relief style first:
+
+- **Sculpted** (the default) works the way relief software such as Vectric Aspire and Carveco builds a bas-relief. The outlines of the subject become low steps instead of deep trenches, the edges of the depth line up with the edges in the photo, and fine shapes and texture stand out. Best for people, pets, animals, objects and carvings.
+- **Classic** is the relief from earlier versions. It can keep thin structures such as towers, fences and lattices taller, so try both on those photos.
+
+Then the sliders:
+
+- **Detail**: flattens big jumps in depth and brings out small shapes, like a carved bas-relief. Higher shows more fine detail. In Sculpted it also rounds the larger forms.
 - **Photo texture**: mixes in fine texture from the photo itself, such as hair, fabric or wood grain.
+- **Outline height** (Sculpted only): how tall the step at the outline of the subject stays. Low gives a flat, coin-like relief; high stands the subject further out from the background.
 - **Smoothing**: softens the surface. Raise it if the relief looks grainy or noisy.
 - **Contrast**: below the middle lifts the low parts, above the middle pushes them down.
 - **Remove background**: cuts the farthest parts down to the lowest level, so the background carves flat.
@@ -136,6 +144,7 @@ If the desk can't be reached, the report goes by email instead (without the scre
 - **AI depth fails or the page closes**: try **Quick**, or turn off Extra detail. Close other apps and tabs first on an older phone.
 - **The first AI depth is stuck downloading**: it needs a connection for about 27 to 50 MB the first time. Try again on Wi-Fi.
 - **The relief looks noisy**: raise **Smoothing**, lower **Photo texture**, or tap **Clean up** on the photo.
+- **Thin parts (towers, fences, lattices) look flat**: switch the relief style to **Classic**, or raise **Outline height**.
 - **The background carves as bumps**: raise **Remove background**, or **Crop** it out.
 - **Carving is too deep or too shallow**: change **Relief depth**, and run the **Test card** to match your machine.
 - **Rotate 3D stays blank**: it needs a connection the first time you open it.

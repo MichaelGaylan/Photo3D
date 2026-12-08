@@ -56,7 +56,7 @@ function bubble(seg) {
   if (!on || !on.offsetWidth) { b.style.width = '0'; return; }
   b.style.left = on.offsetLeft + 'px'; b.style.width = on.offsetWidth + 'px';
 }
-const segs = [$('viewSeg'), $('dockSeg')];
+const segs = [$('viewSeg'), $('dockSeg'), $('styleSeg')];
 const segRO = new ResizeObserver(() => segs.forEach(bubble)); segs.forEach((s) => segRO.observe(s));
 function setDock(d) {
   if (!['left', 'right', 'bottom'].includes(d)) d = 'bottom';
@@ -280,12 +280,25 @@ $('runBtn').addEventListener('click', async () => {
 });
 
 // ---------- 3. Adjust and view ----------
-const SLIDERS = ['detail', 'texture', 'smooth', 'gamma', 'background'];
+const SLIDERS = ['detail', 'texture', 'edges', 'smooth', 'gamma', 'background'];
 for (const k of SLIDERS) {
   $(k).value = state.opts[k];
   $(k).addEventListener('input', () => { state.opts[k] = +$(k).value; schedule(); });
 }
 $('invert').addEventListener('change', () => { state.opts.invert = $('invert').checked; schedule(); });
+
+// Relief style (P3D-024): Sculpted (relief-software style) or Classic (0.5.0 and before).
+const STYLE = 'p3d.style';
+function setStyle(v) {
+  if (!['sculpt', 'classic'].includes(v)) v = 'sculpt';
+  state.opts.style = v;
+  try { localStorage.setItem(STYLE, v); } catch {}
+  $('styleSeg').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.style === v));
+  $('edgesPick').hidden = v !== 'sculpt';
+  bubble($('styleSeg'));
+}
+for (const b of $('styleSeg').querySelectorAll('button')) b.addEventListener('click', () => { setStyle(b.dataset.style); schedule(); });
+setStyle(localStorage.getItem(STYLE) || 'sculpt');
 for (const b of $('viewSeg').querySelectorAll('button')) b.addEventListener('click', () => { if (!b.disabled) setView(b.dataset.view); });
 
 function setView(v) {

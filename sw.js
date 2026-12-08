@@ -1,6 +1,6 @@
 // Service worker: works offline, updates on request.
 // Bump CACHE with every release (it follows the app version and build).
-const CACHE = 'photo3d-0.7.0-2026.12.08-3';
+const CACHE = 'photo3d-0.7.1-2026.12.08-4';
 const SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
   'js/app.js', 'js/config.js', 'js/depth.js', 'js/depth-worker.js', 'js/relief.js', 'js/sculpt.js', 'js/stack.js', 'js/export.js',

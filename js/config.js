@@ -1,11 +1,12 @@
 // Release: bump VERSION and BUILD, add a WHATS_NEW line, and bump CACHE in sw.js.
 export const APP_NAME = 'Photo3D';
-export const VERSION = '0.7.1';
-export const BUILD = '2026.12.08-4';
+export const VERSION = '0.8.0';
+export const BUILD = '2026.12.08-5';
 // The public address that Share app sends (P3D-027), also from a test copy of the app.
 export const APP_URL = 'https://michaelgaylan.github.io/Photo3D/';
 
 export const WHATS_NEW = [
+  ['0.8.0', 'Buy me a coffee: Photo3D is free, and if it helps you, the coffee link at the top of the menu (and in About) opens a tip page. Now and then, never in your first few days, Photo3D asks gently, at most once every two weeks. Tap Don\'t ask again and it stops for good.'],
   ['0.7.1', 'Report a problem and My tickets work again: the support desk moved to a new address.'],
   ['0.7.0', 'Lighting stack: take 3 to 6 photos from a steady phone while you move one light around a coin, carving or piece of fabric, and Photo3D measures the real surface for very crisp detail. Find it under 1 · Photo.'],
   ['0.6.0', 'Sculpted reliefs: a new relief style that works like pro relief software. Outlines become low steps instead of deep trenches, edges follow the photo, and fine detail and texture stand out. A new Outline height slider sets how far the subject stands out. Classic is still there under Adjust. Share app in the menu sends Photo3D to a friend.'],
@@ -24,6 +25,10 @@ export const WHATS_NEW = [
 // problem falls back to it when the support desk can't be reached.
 export const W3F_KEY = '19e35d7e-216c-43ee-b93e-fab02f7eaa91';
 export const REPORT_SUBJECT = 'Photo3D'; // every report email has exactly this subject
+
+// Buy me a coffee (P3D-029): Photo3D's own Square payment link (Gaylan, 2026-12-08).
+// A plain link: no Square script, no keys. Empty = no donate links.
+export const DONATE_URL = 'https://square.link/u/vi8tpknC';
 
 // Gaylan's support desk on Tallward's relay (P3D-020, P3D-022; tipline repo,
 // SUPPORT-DESK-FOR-APPS.md and FORMAT.md → Support desk → "Personal apps with no

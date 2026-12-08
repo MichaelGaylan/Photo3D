@@ -165,3 +165,34 @@ dialog h2:focus { outline: none; }
 .stackList figure { margin: 0; display: flex; flex-direction: column; gap: 4px; }
 .stackList img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
 .stackList select { font: inherit; font-size: 14px; padding: 4px; border-radius: 8px; background: var(--field); color: var(--text); border: 1px solid var(--line); }
+
+/* Buy me a coffee (P3D-029) */
+.cupicon { width: 1.25em; height: 1.25em; flex: none; }
+.coffeeTop { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-size: 15px; font-weight: 600; text-decoration: none; }
+.coffeeBtn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+#menuCoffee { margin: -6px 0 8px; }
+.coffee { position: fixed; z-index: 9; left: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); width: min(310px, calc(100vw - 24px));
+  display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: center; padding: 12px 14px 10px; border-radius: 16px;
+  background: color-mix(in srgb, var(--bg2) 92%, transparent); color: var(--text); border: 1px solid var(--glass-edge);
+  backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4); box-shadow: 0 8px 26px var(--shadow);
+  animation: coffeeIn .8s ease-out, coffeeDrift 26s ease-in-out .8s infinite alternate; }
+body:has(#coffee:not([hidden])) .work { padding-bottom: 180px; } /* the card never covers the last buttons */
+.coffeeCup { display: block; width: 50px; height: 50px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.25)); }
+.cupsvg { display: block; width: 100%; height: 100%; overflow: visible; }
+.cupsvg .steam path { animation: cupSteam 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.cupsvg .steam path:nth-child(2) { animation-delay: .5s; }
+@keyframes cupSteam { 0% { opacity: 0; transform: translateY(3px) scaleY(.7); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-4px) scaleY(1.05); } }
+.coffeeTxt { font-size: 14px; line-height: 1.35; padding-right: 16px; }
+.coffeeGo { grid-column: 1 / -1; justify-self: start; text-decoration: none; }
+.coffeeX { position: absolute; top: 2px; right: 4px; border: 0; background: none; font-size: 22px; line-height: 1; color: var(--muted); padding: 4px 8px; cursor: pointer; }
+.coffeeOff { position: absolute; right: 12px; bottom: 15px; border: 0; background: none; font: inherit; font-size: 13px; color: var(--muted); text-decoration: underline; cursor: pointer; }
+.coffeeOk { grid-column: 1 / -1; justify-self: end; }
+.coffee:hover, .coffee:focus-within, .coffee:active { animation-play-state: paused; } /* holds still while you reach for it */
+@keyframes coffeeIn { from { transform: translateY(140%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes coffeeDrift { 0% { translate: 0 0; } 25% { translate: calc((100vw - min(310px, 100vw - 24px) - 24px) * .35) -6px; } 50% { translate: calc((100vw - min(310px, 100vw - 24px) - 24px) * .6) 0; } 75% { translate: calc((100vw - min(310px, 100vw - 24px) - 24px) * .85) -6px; } 100% { translate: calc(100vw - min(310px, 100vw - 24px) - 24px) 0; } }
+.cup { position: fixed; z-index: 11; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); width: 80px; height: 80px; border-radius: 19px;
+  display: block; text-decoration: none; box-shadow: 0 8px 20px rgba(0,0,0,.4);
+  transform: scale(0); opacity: 0; pointer-events: none; transition: transform .35s cubic-bezier(.3,1.6,.5,1), opacity .3s; }
+.cup.cupOn { transform: scale(1); opacity: 1; pointer-events: auto; animation: cupWiggle 1.5s ease-in-out .4s 4; }
+@keyframes cupWiggle { 0%, 100% { rotate: 0deg; } 20% { rotate: -8deg; } 40% { rotate: 7deg; } 60% { rotate: -4deg; } 80% { rotate: 2deg; } }
+@media (prefers-reduced-motion: reduce) { .coffee, .cupsvg .steam path, .cup.cupOn { animation: none; } .cup { transition: opacity .3s; } }

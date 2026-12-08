@@ -1,7 +1,7 @@
 <!-- Made by tools/make-user-guide-md.mjs from js/help-text.js. Edit that file, not this one. -->
 # Photo3D user guide
 
-Version 0.7.1.
+Version 0.8.0.
 
 ## Getting started
 
@@ -118,11 +118,12 @@ It uses the size and export set above. Change your power, speed or passes until 
 
 Tap **☰** at the top right for the menu.
 
+- **Buy me a coffee**, at the top, opens a page where you can tip the developer (see Buy me a coffee).
 - **Share app** sends a link to Photo3D by message, email or any app on your device. Where sharing isn't available (some computers), it copies the link so you can paste it.
 - **Theme** changes the app's colors.
 - **Controls position** puts the controls to the left, right or below the picture on a tablet or computer. The ◧ ⬓ ◨ buttons at the top do the same. On a phone held upright the controls always sit below the picture.
 - **What's new** lists the changes in each version.
-- **About** shows the version and build, privacy, and credits.
+- **About** shows the version and build, privacy, credits, and a Buy me a coffee button.
 
 ## Updates and offline
 
@@ -166,6 +167,16 @@ If the desk can't be reached, the report goes by email instead (without the scre
 
 Still stuck? Use **Report a problem**.
 
+## Buy me a coffee
+
+Photo3D is free, with no ads. If it helps you and you'd like to say thanks, tap **Buy me a coffee** at the top of the menu (☰), or the button under **About** in the menu. It opens a Square payment page in a new tab.
+
+Photo3D asks gently at most once every two weeks, and never in your first few days. The ask takes turns: one time a small card drifts slowly along the bottom of the screen, the next time a little **Donate** coffee cup pops up and wiggles for a few seconds right after you export a relief, then goes away by itself.
+
+On the card, tap **×** to close it for now, or **Don't ask again** to stop both for good on this device. After you tap any coffee link, Photo3D doesn't ask again for about three months. The link at the top of the menu always stays.
+
+The reminder counts are kept only on this device. Nothing about them is sent anywhere.
+
 ## Privacy
 
-Your photos never leave your device. The app goes online only to download the AI model and the 3D viewer the first time, and to send a report when you tap Send. A report carries what you typed, your email and screenshot if you added them, the app version, the step you were on and your device type. It goes to the Photo3D support desk, which is run by the app's maker.
+Your photos never leave your device. The app goes online only to download the AI model and the 3D viewer the first time, and to send a report when you tap Send. A report carries what you typed, your email and screenshot if you added them, the app version, the step you were on and your device type. It goes to the Photo3D support desk, which is run by the app's maker. **Buy me a coffee** opens Square's payment page in a new tab; Photo3D itself sends nothing.

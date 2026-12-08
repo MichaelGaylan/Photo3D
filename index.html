@@ -130,6 +130,7 @@
 
 <dialog id="menu">
   <h2>Photo3D</h2>
+  <p class="donateOnly" id="menuCoffee"></p>
   <p id="ver" class="hint"></p>
   <p id="menuUpdate" hidden><button class="btn small primary" id="menuUpdateNow">Install the update</button></p>
   <div class="row wrap">
@@ -152,7 +153,7 @@
   <div class="about">
     <p>Photo3D turns a photo into a 3D relief for laser engravers, CNC routers and 3D printers.</p>
     <p id="aboutVer" class="hint"></p>
-    <p><b>Privacy.</b> Your photos never leave this device. The app goes online only to download the depth model and 3D viewer the first time, and to send a report (and a screenshot, if you add one) when you tap Send.</p>
+    <p><b>Privacy.</b> Your photos never leave this device. The app goes online only to download the depth model and 3D viewer the first time, and to send a report (and a screenshot, if you add one) when you tap Send. Buy me a coffee opens a Square payment page in a new tab; the app sends nothing, and its reminder counts stay on this device.</p>
     <p><b>Credits.</b></p>
     <ul>
       <li>Depth Anything V2 Small, by the University of Hong Kong and TikTok (Apache 2.0)</li>
@@ -160,6 +161,10 @@
       <li>ONNX Runtime Web, by Microsoft (MIT)</li>
       <li>three.js, by the three.js authors (MIT)</li>
     </ul>
+    <div class="donateOnly">
+      <p><b>Support Photo3D.</b> Photo3D is free, with no ads. If it helps you, you can buy me a coffee.</p>
+      <p id="aboutCoffee"></p>
+    </div>
     <p class="hint">© 2026 VYBEON. All rights reserved.</p>
   </div>
   <div class="row"><button class="btn" id="closeMenu">Close</button></div>
@@ -215,6 +220,8 @@
   </div>
   <div class="row"><button class="btn" id="closeReport">Close</button></div>
 </dialog>
+
+<aside class="coffee" id="coffee" hidden aria-label="Buy the developer a coffee"></aside>
 
 <div id="updateBar" class="updateBar" hidden role="status">
   <span>An update is ready.</span>

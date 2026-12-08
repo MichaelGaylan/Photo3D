@@ -9,6 +9,7 @@ import { open3D, update3D, close3D, is3DOpen } from './view3d.js';
 import { PROFILES, savedProfile, saveProfile, testCard } from './profiles.js';
 import { setupHelp } from './help.js';
 import { setupReport, sendGuide, pushCheck } from './support.js';
+import { setupCoffee, happyCup, showCard } from './coffee.js';
 
 applyTheme();
 
@@ -506,6 +507,7 @@ for (const b of document.querySelectorAll('[data-export]')) b.addEventListener('
     if (kind === 'png16') download(await png16(hm, w, h, w / widthMm), tag + '_16bit.png');
     if (kind === 'png8') download(await png8(hm, w, h), tag + '_8bit.png');
     if (kind === 'stl') download(stl(hm, w, h, widthMm, reliefMm, baseMm), tag + '.stl');
+    setTimeout(() => happyCup(false), 900); // the happy moment: a relief file is saved (P3D-029)
   } catch (err) { console.error(err); alertStatus('Export failed: ' + (err && err.message || err)); }
   finally { b.disabled = false; }
 });
@@ -567,6 +569,8 @@ $('helpReport').addEventListener('click', () => { $('help').close(); openReport(
 $('closeHelp').addEventListener('click', () => $('help').close());
 sendGuide();
 pushCheck();
+setupCoffee();
+window.__p3dCoffee = { showCard, happyCup }; // used by the automated browser tests
 // Opened from a reply notification (sw.js): show that ticket.
 {
   const no = new URLSearchParams(location.search).get('ticket');

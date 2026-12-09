@@ -7,6 +7,16 @@ Standing rule (Gaylan, 2026-11-28): only free services, and only models, librari
 ## 🔴 Needs you
 
 ## 🔵 Build list
+- [ ] P3D-033 · Smoother 8-bit export and more file types: dithered 8-bit PNG so LightBurn shows no banding steps; 3MF, OBJ and 16-bit TIFF exports (DepthCAD, Heightmap: Depth Map Maker, VistaSculpt have these) · Data · S · added 2026-12-09
+- [ ] P3D-030 · Touch-up brushes on the relief: raise, lower, smooth, restore, with size and strength (Heightmap: Depth Map Maker, VistaSculpt, Aspire, Carveco) · UI · L · added 2026-12-09
+- [ ] P3D-031 · Shapes and wrap: cylinder (tumblers, rotary), curved panel, lamp shade, sphere, heart, for STL; flat heightmap kept for lasers (ItsLitho, VistaSculpt, Meshy) · Data · M · added 2026-12-09
+- [ ] P3D-032 · Frame, border and text on the relief (ItsLitho, VistaSculpt, Aspire, DepthCAD) · UI · M · added 2026-12-09
+- [ ] P3D-034 · Save and reopen projects on the device, and more than one step of undo (VistaSculpt, desktop CAM) · UI · M · added 2026-12-09
+- [ ] P3D-035 · CNC G-code straight from the app: roughing pass, ball-nose raster finish pass, time estimate; our own code, no new library (Aspire, Carveco, VistaSculpt, LinuxCNC image-to-gcode) · Data · L · added 2026-12-09
+- [ ] P3D-036 · Crystal 3D photo: point-cloud (PLY) export for engraving inside glass cubes (xTool, Atomm) · Data · M · added 2026-12-09
+- [ ] P3D-037 · Lithophane extras: stand, lamp fitting, color print to place behind it (ItsLitho) · Data · M · added 2026-12-09
+- [ ] P3D-038 · Face-aware smoothing: smooth skin, keep eyes and mouth sharp (Heightmap: Depth Map Maker). Needs a face model with a commercial-use license (MediaPipe Face Landmarker, Apache 2.0, to confirm) · Data · M · added 2026-12-09
+- [ ] P3D-039 · Other languages for the app and guide (Heightmap: Depth Map Maker has 17) · i18n · M · added 2026-12-09
 
 ## 🟡 Hold
 - [ ] P3D-026 · AI surface-normal detail pass (real shape inside faces and objects; the depth model sees faces as nearly flat) · Data · L · added 2026-12-08 — on hold 2026-12-08: no phone-sized model with a confirmed commercial-use license. MoGe-2 ViT-L normal is MIT but about 1.3 GB (too big for a phone, would need the paid server of P3D-004); MoGe-2 ViT-S/ViT-B normal carry no license on their model pages; Metric3D v2 code is BSD-2-Clause but its weights have no license and the authors ask for commercial inquiries. Pick up if the MoGe authors confirm MIT for ViT-S, then test download size and memory on phones

@@ -1,11 +1,13 @@
 // Service worker: works offline, updates on request.
 // Bump CACHE with every release (it follows the app version and build).
-const CACHE = 'photo3d-0.8.0-2026.12.08-5';
+const CACHE = 'photo3d-0.9.0-2026.12.09-1';
 const SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
   'js/app.js', 'js/config.js', 'js/depth.js', 'js/depth-worker.js', 'js/relief.js', 'js/sculpt.js', 'js/stack.js', 'js/export.js',
   'js/theme.js', 'js/cleanup.js', 'js/view3d.js', 'js/profiles.js',
-  'js/help.js', 'js/help-text.js', 'js/support.js', 'js/coffee.js',
+  'js/mesh.js', 'js/finish.js', 'js/face.js', 'js/crystal.js', 'js/gcode.js', 'js/projects.js',
+  'js/i18n.js', 'js/i18n-table.js',
+  'js/help.js', 'js/help-text.js', 'js/help-es.js', 'js/help-fr.js', 'js/help-de.js', 'js/help-pt.js', 'js/support.js', 'js/coffee.js',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 

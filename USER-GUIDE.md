@@ -1,7 +1,7 @@
 <!-- Made by tools/make-user-guide-md.mjs from js/help-text.js. Edit that file, not this one. -->
 # Photo3D user guide
 
-Version 0.8.0.
+Version 0.9.0.
 
 ## Getting started
 
@@ -38,7 +38,7 @@ These appear once you have a photo.
 
 - **Clean up** removes dust and specks, evens out uneven light and stretches flat, gray levels. Set how strong it is with **Cleanup strength** before you tap it.
 - **Crop** puts a box over the photo. Drag the corners or the box, then tap **Apply crop** (or **Cancel**). Crop out anything you don't want carved.
-- **Undo** takes back the last Clean up or Crop. There is one step of Undo.
+- **Undo** takes back the last Clean up or Crop. Tap it again to go further back: up to 6 steps (3 on iPhone and iPad, to save memory).
 
 After a Clean up or Crop, tap **Make relief** again, because the old depth no longer fits the photo.
 
@@ -81,32 +81,103 @@ Then the sliders:
 - **Contrast**: below the middle lifts the low parts, above the middle pushes them down.
 - **Remove background**: cuts the farthest parts down to the lowest level, so the background carves flat.
 - **Invert (lithophane or mold)**: swaps high and low. Use it for lithophanes and for molds.
+- **Smooth skin**: finds the faces in the photo and smooths the skin, while eyes, brows, nose and mouth stay sharp. The first time it downloads a face finder (about 20 MB), then works offline. It finds up to 8 faces, including smaller ones in group photos.
 
 The picture updates as you move a slider.
+
+**↶ Undo** and **↷ Redo** at the top of 3 · Adjust step back and forward through your changes to the sliders, the relief style, touch-ups, shape, frame and text.
+
+## Touch up: paint on the relief
+
+Touch up fixes one spot by hand, such as a nose that came out flat, a lumpy background or a dent in a cheek.
+
+1. In 3 · Adjust tap **Touch up**. A brush bar shows under the picture.
+2. Pick a brush: **Raise** builds the spot up, **Lower** carves it down, **Smooth** softens it, **Restore** takes earlier touch-ups away where you paint.
+3. Set **Brush size** and **Strength**. A ring on the picture shows the brush size.
+4. Paint on the picture with a finger or the mouse. Paint over the same spot again for more.
+
+Tap **Undo** in the brush bar to take back the last stroke, and **Done** when you finish. **Clear touch-ups** removes them all. Touch-ups stay put when you move the sliders, change the size or export. A new photo, Clean up or Crop clears them, because they no longer line up.
+
+## Shape, frame and text
+
+**Shape** turns the relief into more than a flat plaque. The heightmap files (PNG and TIFF) always stay flat for lasers, rotary attachments and CNC; the shape goes into the STL, 3MF and OBJ files and shows in Rotate 3D.
+
+- **Flat**: a plaque, coaster, sign or flat lithophane.
+- **Curved panel**: bent around an arc, like a curved lithophane. **Curve** sets how far it bends, from 30 to 240 degrees.
+- **Cylinder (lamp shade)**: the photo wraps once around a tube. The **Width** is the distance around it, so a 250 mm width makes a tube about 80 mm across. Turn on Invert for a lamp shade.
+- **Ball (moon lamp)**: the photo wraps around a ball with an opening at the bottom for the light and a small one at the top. The Width is the distance around it. The photo is stretched to cover the ball.
+
+**Outline** (flat only) cuts the piece to a **Rectangle**, **Rounded corners**, an **Oval or circle** (a circle when the photo is square; Crop it square first) or a **Heart**. Outside the outline is dimmed in the picture: it is cut away in the 3D files, sits at the lowest level in the 16-bit heightmaps, and is see-through in the 8-bit PNG so laser software skips it. **Cut line (SVG)** in 4 · Size and export downloads the outline at its real size, for cutting the piece out with a laser or a CNC profile pass.
+
+**Frame**: **Frame width** puts a raised frame just inside the edge (0 for none). **Frame height** sets how tall it stands, as a share of the relief depth. **Rounded frame edge** gives it a soft, beaded top; turn it off for a flat, square frame.
+
+**Text**: type one line, such as a name and a date. Set **Letter height** in millimeters, **Place** it at the bottom, top or middle, make it **Raised** (to the top of the relief) or **Engraved** (cut to the bottom), and pick a **Font**. Long text is squeezed to fit the width. Text sits inside a heart or oval outline.
 
 ## The picture: 3D look, Rotate 3D, Heightmap, Photo
 
 The buttons under the picture change what it shows:
 
 - **3D look**: the relief lit from the side, the closest to how the finished piece will look.
-- **Rotate 3D**: a 3D model you can turn. Drag to turn, pinch or scroll to zoom, double-tap to reset. It needs a connection the first time you open it.
+- **Rotate 3D**: a 3D model you can turn, in the shape you picked (flat, curved, cylinder or ball). Drag to turn, pinch or scroll to zoom, double-tap to reset. It needs a connection the first time you open it.
 - **Heightmap**: the gray picture your machine gets. White is highest, black is lowest (deepest).
 - **Photo**: your photo.
 
 ## 4 · Size and export
 
-**Machine** fills in starting values for your kind of machine and material and highlights the export that suits it: diode laser, CO2 laser, fiber laser, CNC router, fine-detail CNC, 3D printer lithophane or relief plaque. A tip for that machine shows below it. Pick **Custom** to keep your own numbers.
+**Machine** fills in starting values for your kind of machine and material and highlights the export that suits it: diode laser, CO2 laser, fiber laser, CNC router, fine-detail CNC, 3D printer lithophane, lithophane lamp (cylinder), relief plaque or crystal inner engraving. A tip for that machine shows below it. Pick **Custom** to keep your own numbers.
 
 - **Width (mm)**: how wide the finished piece is. The height follows the photo.
 - **Relief depth (mm)**: how deep the carving goes, from highest to lowest.
-- **Base (mm)**: a solid back under the relief (STL only).
+- **Base (mm)**: a solid back under the relief (3D files only). For a cylinder or ball it is the wall thickness, at least 0.6 mm.
 - **Resolution (px/mm)**: pixels per millimeter in the heightmap. 10 is right for most lasers and routers.
 
 Then download:
 
 - **Heightmap PNG (16-bit)**: smooth slopes for CNC software (Vectric, Carveco, Fusion) and LightBurn 3D Slice.
-- **PNG (8-bit, LightBurn)**: for laser software that reads ordinary images. In LightBurn use Grayscale mode.
+- **PNG (8-bit, LightBurn)**: for laser software that reads ordinary images. In LightBurn use Grayscale mode. With **Smooth 8-bit (dither)** on, the 256 gray levels are blended with a fine dot pattern, so smooth slopes don't carve as visible steps (banding). Turn it off for the plain 8-bit file.
+- **TIFF (16-bit)**: the same as the 16-bit PNG, for software that prefers TIFF.
 - **STL (3D model)**: a solid model for CAM software and 3D printers.
+- **3MF**: the same model in the 3MF format, which slicers (PrusaSlicer, Bambu Studio, Cura, OrcaSlicer) open in millimeters with no scaling.
+- **OBJ**: the same model for 3D software such as Blender.
+- **Cut line (SVG)**: shows when the outline is not a rectangle (see Shape, frame and text).
+
+All the image files carry their print size, so they open at the right size in LightBurn and CNC software. Big 3D files take a few seconds; "Making the file…" shows meanwhile.
+
+**Save project** keeps everything for later (see My projects).
+
+## Lithophane extras
+
+Under 4 · Size and export, open **Lithophane extras**:
+
+- **Stand (STL)**, for a flat piece: a base with a slot that holds it upright. The slot fits the Base plus the Relief depth, with a little room.
+- **Lamp base (STL)**, for a cylinder: a round base the lamp shade sits in, with a hole in the middle for an LED tea light.
+- **Ball stand (STL)**, for a ball: a ring the ball rests on, with a hole for the light.
+- **Color print (PNG)**: your photo at the piece's exact size (about 300 dpi). Print it on thin paper or film and place it behind the lithophane, print side toward it, for a color lithophane.
+
+Use LED lights only: they stay cool. Print lithophanes in white PLA at 100% infill.
+
+## Crystal 3D photo (inner engraving)
+
+Subsurface lasers, such as xTool's inner engraving, mark tiny white points inside a block of glass or crystal. Under 4 · Size and export, open **Crystal 3D photo** and tap **Crystal point cloud (PLY)**.
+
+- The points follow the shape of the relief, so the picture has real depth when you turn the block.
+- **Width** sets the size, and **Relief depth** is how deep the picture goes inside the glass. 5 to 20 mm suits most cubes; leave a few millimeters of glass all round.
+- **Dot spacing** is the distance between points. Smaller is denser and brighter but takes longer to engrave. 0.1 mm is a good start. If a file would be very large (over 3 million points), Photo3D widens the spacing and says so.
+- **Photo shading** puts more points where the photo is bright, so the photo shows from the front. Turn it off for an evenly filled surface.
+
+The **Crystal · inner engraving** machine profile sets a good starting size. Open the PLY in your laser's software and place it inside the block.
+
+## CNC G-code
+
+Photo3D can write the toolpaths for a CNC router itself, so you don't need CAM software for a relief. Under 4 · Size and export, open **CNC G-code**.
+
+- **Roughing pass**: a flat end mill clears most of the wood, level by level (**Step down** each time), leaving **Leave for finish** millimeters on the surface.
+- **Finishing pass**: a ball nose goes back and forth along X and carves the final surface. **Stepover** is how far apart the passes are, as a share of the ball's diameter: 8 to 10% gives a smooth finish, 15 to 20% is faster.
+- Set the tool sizes, **Feed**, **Plunge**, **Spindle** speed and **Safe Z** for your machine and wood. They are kept on this device.
+
+Before you run them: put X0 Y0 at the lower-left corner of the piece and Z0 on the top of the stock. The relief is cut from Z0 down to minus the Relief depth. Run the roughing file with the end mill, change to the ball nose, zero Z again on the stock top, then run the finishing file. Each file says its tool, size and estimated time at the top.
+
+The files are plain G-code in millimeters for GRBL, Carbide Motion, Universal Gcode Sender, Mach3/4 and LinuxCNC. Always check the toolpath in your sender's preview first, and stay with the machine. A heart or oval outline is carved down to the lowest level around the shape; cut the piece out with your own profile toolpath, or use the Cut line (SVG).
 
 ## Test card
 
@@ -114,12 +185,23 @@ Before a real piece, tap **Download test card** and run it on scrap of the same 
 
 It uses the size and export set above. Change your power, speed or passes until the steps look even, then make the real piece with the same settings.
 
+## My projects
+
+A project keeps the photo, its depth, the faces found, every slider, touch-up, shape, frame and text setting, and the size, so you can come back to a piece later or make it again in another size.
+
+- **Save project** (in 4 · Size and export) or **My projects** (in 1 · Photo and in the menu) opens My projects. Type a **Name** and tap **Save**. Saving again updates the same project; **Save as new** keeps the old one and makes a copy.
+- Tap **Open** on a project to carry on where you left off. **Delete** asks once more (**Delete?**) before it removes it.
+
+Projects are saved on this device and in this browser only. They are not sent anywhere, and clearing the app's data removes them.
+
 ## Menu: share, themes, controls position, What's new
 
 Tap **☰** at the top right for the menu.
 
 - **Buy me a coffee**, at the top, opens a page where you can tip the developer (see Buy me a coffee).
 - **Share app** sends a link to Photo3D by message, email or any app on your device. Where sharing isn't available (some computers), it copies the link so you can paste it.
+- **My projects** opens your saved projects.
+- **Language** switches the app between English, Español, Français, Deutsch and Português. The first time, Photo3D picks your device's language if it has it.
 - **Theme** changes the app's colors.
 - **Controls position** puts the controls to the left, right or below the picture on a tablet or computer. The ◧ ⬓ ◨ buttons at the top do the same. On a phone held upright the controls always sit below the picture.
 - **What's new** lists the changes in each version.
@@ -164,6 +246,9 @@ If the desk can't be reached, the report goes by email instead (without the scre
 - **The background carves as bumps**: raise **Remove background**, or **Crop** it out.
 - **Carving is too deep or too shallow**: change **Relief depth**, and run the **Test card** to match your machine.
 - **Rotate 3D stays blank**: it needs a connection the first time you open it.
+- **Smooth skin does nothing**: it says whether it found a face under the slider. Faces turned far away, very small or hidden are missed; Crop closer to the faces and try again.
+- **A 3D file is very big**: shaped and cut-out models have two full surfaces. Lower the Resolution, or use 3MF, which is compressed.
+- **The G-code cuts in the air or too deep**: check that Z0 is on the top of the stock and X0 Y0 at the lower-left corner, and that the tool sizes match your bits.
 
 Still stuck? Use **Report a problem**.
 
@@ -179,4 +264,4 @@ The reminder counts are kept only on this device. Nothing about them is sent any
 
 ## Privacy
 
-Your photos never leave your device. The app goes online only to download the AI model and the 3D viewer the first time, and to send a report when you tap Send. A report carries what you typed, your email and screenshot if you added them, the app version, the step you were on and your device type. It goes to the Photo3D support desk, which is run by the app's maker. **Buy me a coffee** opens Square's payment page in a new tab; Photo3D itself sends nothing.
+Your photos never leave your device. The app goes online only to download the AI model, the 3D viewer and the face finder the first time, and to send a report when you tap Send. Saved projects stay on this device. A report carries what you typed, your email and screenshot if you added them, the app version, the step you were on and your device type. It goes to the Photo3D support desk, which is run by the app's maker. **Buy me a coffee** opens Square's payment page in a new tab; Photo3D itself sends nothing.

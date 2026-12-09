@@ -2,7 +2,13 @@ import { APP_NAME, VERSION, BUILD, WHATS_NEW, APP_URL } from './config.js';
 import { estimateDepth, depthDevice, avoidDevices, IS_IOS } from './depth.js';
 import { makeHeightmap, baseDepth, renderPreview, luminance, DEFAULTS } from './relief.js';
 import { alignStack, guessDirection, defaultDirection, photometricStereo, DIRS } from './stack.js';
-import { png16, png8, stl, download } from './export.js';
+import { png16, png8, tiff16, photoPng, download } from './export.js';
+import { reliefMesh, standMesh, lampBaseMesh, ballStandMesh, wrapRadius, stlBlob, objBlob, threeMfBlob } from './mesh.js';
+import { applyFinish, outlineSvg, FINISH_DEFAULTS } from './finish.js';
+import { findFaces } from './face.js';
+import { crystalPly, crystalSize } from './crystal.js';
+import { makeGcode, fmtTime, CNC_DEFAULTS } from './gcode.js';
+import { listProjects, getProject, putProject, deleteProject, idb } from './projects.js';
 import { applyTheme, themeGrid } from './theme.js';
 import { cleanupPhoto } from './cleanup.js';
 import { open3D, update3D, close3D, is3DOpen } from './view3d.js';
@@ -10,16 +16,24 @@ import { PROFILES, savedProfile, saveProfile, testCard } from './profiles.js';
 import { setupHelp } from './help.js';
 import { setupReport, sendGuide, pushCheck } from './support.js';
 import { setupCoffee, happyCup, showCard } from './coffee.js';
+import { startI18n, LANGS, LANG, setLang } from './i18n.js';
 
 applyTheme();
+startI18n();
 
 const $ = (id) => document.getElementById(id);
+// Language (P3D-039): changing it reloads the page in the new language.
+$('langSel').innerHTML = Object.entries(LANGS).map(([k, v]) => '<option value="' + k + '"' + (k === LANG ? ' selected' : '') + '>' + v + '</option>').join('');
+$('langSel').addEventListener('change', (e) => { setLang(e.target.value); location.reload(); });
 const MAX_PHOTO = IS_IOS ? 1600 : 2048; // longest side kept from the photo (iPhone: less memory)
 const PREVIEW = IS_IOS ? 480 : 720; // longest side of the live preview (iPhone: less memory)
 const MAX_STL = 600;      // longest side of the STL grid (keeps files under ~45 MB)
+const MAX_SHAPED = IS_IOS ? 300 : 400; // longest side of the grid for shaped or cut-out models (two full surfaces)
+const MAX_UNDO = IS_IOS ? 3 : 6; // photo edits kept for Undo (each is a full photo)
 const MAX_3D = IS_IOS ? 160 : 256; // longest side of the rotatable 3D mesh (iPhone: less memory)
 
-const state = { photo: null, undo: null, depth: null, view: 'photo', opts: { ...DEFAULTS }, name: 'relief' };
+const state = { photo: null, undos: [], depth: null, view: 'photo', opts: { ...DEFAULTS }, finish: freshFinish(), face: null, name: 'relief', projectId: null };
+function freshFinish() { return { ...FINISH_DEFAULTS, edits: [], shape: 'flat', arcDeg: 120 }; }
 
 // ---------- Crash guard ----------
 // If the browser closes the page during AI depth (iPhone memory limit), the
@@ -37,9 +51,6 @@ if (crashedOn) {
 avoidDevices(avoidList);
 
 // Last photo kept on the device (IndexedDB) so a page reload doesn't lose it.
-function idb() {
-  return new Promise((res, rej) => { const r = indexedDB.open('photo3d', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-}
 async function kv(key, value) {
   const db = await idb();
   return new Promise((res, rej) => {
@@ -58,7 +69,7 @@ function bubble(seg) {
   if (!on || !on.offsetWidth) { b.style.width = '0'; return; }
   b.style.left = on.offsetLeft + 'px'; b.style.width = on.offsetWidth + 'px';
 }
-const segs = [$('viewSeg'), $('dockSeg'), $('styleSeg')];
+const segs = [$('viewSeg'), $('dockSeg'), $('styleSeg'), $('brushSeg')];
 const segRO = new ResizeObserver(() => segs.forEach(bubble)); segs.forEach((s) => segRO.observe(s));
 function setDock(d) {
   if (!['left', 'right', 'bottom'].includes(d)) d = 'bottom';
@@ -87,7 +98,7 @@ function savePhoto() {
 
 async function loadPhoto(f, name, save) {
   dropStack();
-  state.name = name;
+  state.name = name; state.projectId = null; state.projectName = null;
   const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' });
   const s = Math.min(1, MAX_PHOTO / Math.max(bmp.width, bmp.height));
   const c = document.createElement('canvas');
@@ -95,7 +106,7 @@ async function loadPhoto(f, name, save) {
   c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
   bmp.close && bmp.close();
   if (cropping) endCrop();
-  freeCanvas(state.undo); state.undo = null; $('undoPhoto').hidden = true;
+  clearUndos();
   state.photo = c;
   photoChanged();
   setStatus('Photo ready: ' + c.width + ' × ' + c.height + ' px.');
@@ -142,7 +153,7 @@ async function loadStack(fs) {
 
   state.name = (fs[0].name || 'relief').replace(/\.[^.]+$/, '').replace(/[^\w-]+/g, '_') + '_stack';
   if (cropping) endCrop();
-  freeCanvas(state.undo); state.undo = null; $('undoPhoto').hidden = true;
+  clearUndos();
   state.photo = mean;
   photoChanged();
   state.stack = { lums: al.lums, w, h, dirs };
@@ -174,13 +185,16 @@ function dropStack() {
   if (m.checked) { document.querySelector('input[name=mode][value=ai]').checked = true; modeChanged(); }
 }
 
+function clearUndos() { state.undos.forEach(freeCanvas); state.undos = []; $('undoPhoto').hidden = true; }
 function freeCanvas(c) { if (c) c.width = c.height = 0; } // hands the pixels back right away (iPhone)
 
 // A new or edited photo: the old depth no longer fits it.
 function photoChanged() {
-  state.depth = null; cache.clear();
+  state.depth = null; cache.clear(); state.face = null; facePending = null;
+  if (state.finish.edits.length) state.finish.edits = [];
+  endBrush();
   $('stage').hidden = false; $('photoTools').hidden = false; $('stepDepth').hidden = false;
-  $('stepAdjust').hidden = true; $('stepExport').hidden = true;
+  $('stepAdjust').hidden = true; $('stepShape').hidden = true; $('stepExport').hidden = true;
   for (const b of $('viewSeg').querySelectorAll('button')) b.disabled = b.dataset.view !== 'photo';
   setView('photo');
   $('stage').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -190,15 +204,17 @@ function photoChanged() {
 function editPhoto(c) {
   if (state.stack) setStatus('The lighting stack was set aside: an edited photo no longer lines up with it.');
   dropStack();
-  freeCanvas(state.undo);
-  state.undo = state.photo; state.photo = c; $('undoPhoto').hidden = false;
+  state.undos.push(state.photo);
+  while (state.undos.length > MAX_UNDO) freeCanvas(state.undos.shift());
+  state.photo = c; $('undoPhoto').hidden = false;
   photoChanged(); savePhoto();
 }
 $('undoPhoto').addEventListener('click', () => {
-  if (!state.undo) return;
+  if (!state.undos.length) return;
   if (cropping) endCrop();
-  freeCanvas(state.photo); state.photo = state.undo; state.undo = null; $('undoPhoto').hidden = true;
-  photoChanged(); savePhoto(); setStatus('Back to the photo before the last change.');
+  freeCanvas(state.photo); state.photo = state.undos.pop(); $('undoPhoto').hidden = !state.undos.length;
+  photoChanged(); savePhoto();
+  setStatus(state.undos.length ? 'Back one step. Undo again to go back ' + state.undos.length + ' more.' : 'Back to the photo before your changes.');
 });
 
 // Clean up (P3D-009): dust and specks, uneven light, flat levels.
@@ -283,8 +299,9 @@ window.addEventListener('resize', () => { if (cropping) layoutCrop(); });
 // Pick up where you left off if the page reloaded within 30 minutes of making a relief.
 function depthReady() {
   for (const b of $('viewSeg').querySelectorAll('button')) b.disabled = false;
-  $('stepAdjust').hidden = false; $('stepExport').hidden = false;
-  setView(state.view === 'photo' ? 'shaded' : state.view); updateSize();
+  $('stepAdjust').hidden = false; $('stepShape').hidden = false; $('stepExport').hidden = false;
+  setView(state.view === 'photo' ? 'shaded' : state.view); updateSize(); showFinish(); resetHistory();
+  if (state.finish.skin > 0) needFaces();
 }
 if (!crashedOn) {
   Promise.all([kv('photo'), kv('session')]).then(async ([saved, sess]) => {
@@ -371,8 +388,9 @@ const SLIDERS = ['detail', 'texture', 'edges', 'smooth', 'gamma', 'background'];
 for (const k of SLIDERS) {
   $(k).value = state.opts[k];
   $(k).addEventListener('input', () => { state.opts[k] = +$(k).value; schedule(); });
+  $(k).addEventListener('change', commit);
 }
-$('invert').addEventListener('change', () => { state.opts.invert = $('invert').checked; schedule(); });
+$('invert').addEventListener('change', () => { state.opts.invert = $('invert').checked; schedule(); commit(); });
 
 // Relief style (P3D-024): Sculpted (relief-software style) or Classic (0.5.0 and before).
 const STYLE = 'p3d.style';
@@ -384,9 +402,16 @@ function setStyle(v, remember = true) {
   $('edgesPick').hidden = v !== 'sculpt';
   bubble($('styleSeg'));
 }
-for (const b of $('styleSeg').querySelectorAll('button')) b.addEventListener('click', () => { setStyle(b.dataset.style); schedule(); });
+for (const b of $('styleSeg').querySelectorAll('button')) b.addEventListener('click', () => { setStyle(b.dataset.style); schedule(); commit(); });
 setStyle(localStorage.getItem(STYLE) || 'sculpt');
 for (const b of $('viewSeg').querySelectorAll('button')) b.addEventListener('click', () => { if (!b.disabled) setView(b.dataset.view); });
+
+// The sliders and switches show state.opts (after Undo, Redo or opening a project).
+function showOpts() {
+  for (const k of SLIDERS) $(k).value = state.opts[k];
+  $('invert').checked = !!state.opts.invert;
+  setStyle(state.opts.style, false);
+}
 
 function setView(v) {
   state.view = v;
@@ -394,6 +419,7 @@ function setView(v) {
   bubble($('viewSeg'));
   const r3 = v === 'rotate';
   if (r3 && cropping) endCrop();
+  if (brush && (v === 'photo' || r3)) endBrush();
   $('preview').hidden = r3; $('view3d').hidden = !r3; $('viewHint').hidden = !r3;
   if (!r3) close3D();
   redraw();
@@ -433,6 +459,15 @@ function sizeFor(longest) {
 }
 
 const mmInputs = () => [+$('widthMm').value || 100, +$('reliefMm').value || 3, +$('baseMm').value || 0];
+const isFlat = () => state.finish.shape === 'flat';
+
+// The finished relief at w x h: the relief from the sliders, then skin, touch-ups, frame,
+// text and outline (js/finish.js). Returns { hm, mask }.
+function reliefAt(w, h, lum, base) {
+  const hm = makeHeightmap(state.depth, lum, w, h, state.opts, base);
+  return applyFinish(hm, w, h, { ...state.finish, face: state.face }, mmInputs()[0], isFlat());
+}
+const meshOpts = (mask) => { const [widthMm, reliefMm, baseMm] = mmInputs(); return { widthMm, reliefMm, baseMm, shape: state.finish.shape, arcDeg: state.finish.arcDeg, mask }; };
 
 async function redraw() {
   if (!state.photo) return;
@@ -443,20 +478,25 @@ async function redraw() {
   if (state.view === 'photo' || !state.depth) { g.drawImage(state.photo, 0, 0, w, h); if (cropping) layoutCrop(); return; }
   const pi = inputsFor(w, h);
   if (!pi.img) pi.img = new ImageData(w, h);
-  const hm = makeHeightmap(state.depth, pi.lum, w, h, state.opts, pi.base);
+  const { hm, mask } = reliefAt(w, h, pi.lum, pi.base);
   const [widthMm, reliefMm] = mmInputs();
-  g.putImageData(renderPreview(hm, w, h, state.view === 'shaded' ? 'shaded' : 'height', reliefMm, widthMm / w, pi.img), 0, 0);
+  const img = renderPreview(hm, w, h, state.view === 'shaded' ? 'shaded' : 'height', reliefMm, widthMm / w, pi.img);
+  if (mask) { // outside the outline: dimmed, it is cut away
+    const d = img.data;
+    for (let i = 0; i < mask.length; i++) if (mask[i] < 0.5) { d[i * 4] = d[i * 4] * 0.25 + 10; d[i * 4 + 1] = d[i * 4 + 1] * 0.25 + 14; d[i * 4 + 2] = d[i * 4 + 2] * 0.25 + 30; }
+  }
+  g.putImageData(img, 0, 0);
 }
 
-// Rotatable 3D preview (P3D-005): a small mesh, freed when you leave this view.
+// Rotatable 3D preview (P3D-005): a small mesh in the chosen shape, freed when you leave this view.
 async function draw3D() {
   if (!state.depth) return;
   const [w, h] = sizeFor(MAX_3D), pi = inputsFor(w, h);
-  const hm = makeHeightmap(state.depth, pi.lum, w, h, state.opts, pi.base);
-  const [widthMm, reliefMm, baseMm] = mmInputs();
+  const { hm, mask } = reliefAt(w, h, pi.lum, pi.base);
+  const m = reliefMesh(hm, w, h, meshOpts(mask));
   try {
-    if (is3DOpen()) await update3D(hm, w, h, widthMm, reliefMm, baseMm);
-    else await open3D($('view3d'), hm, w, h, widthMm, reliefMm, baseMm, MAX_3D);
+    if (is3DOpen()) await update3D(m, state.finish.shape);
+    else await open3D($('view3d'), m, state.finish.shape);
     if (state.view !== 'rotate') close3D(); // switched away while three.js was loading
   } catch (err) {
     console.error(err);
@@ -464,17 +504,154 @@ async function draw3D() {
   }
 }
 
+// ---------- Undo and Redo for settings and touch-ups (P3D-034) ----------
+const hist = { past: [], future: [], cur: null };
+const snap = () => JSON.stringify({ opts: state.opts, finish: state.finish });
+function histButtons() { $('undoBtn').disabled = !hist.past.length; $('redoBtn').disabled = !hist.future.length; $('brushUndo').disabled = !hist.past.length; }
+function resetHistory() { hist.past = []; hist.future = []; hist.cur = snap(); histButtons(); }
+// Call after each finished change (slider let go, switch flipped, stroke painted).
+function commit() {
+  const s = snap(); if (s === hist.cur) return;
+  if (hist.cur) hist.past.push(hist.cur);
+  if (hist.past.length > 80) hist.past.shift();
+  hist.cur = s; hist.future = []; histButtons();
+}
+function restoreSnap(s) {
+  const o = JSON.parse(s);
+  state.opts = { ...DEFAULTS, ...o.opts }; state.finish = { ...freshFinish(), ...o.finish };
+  showOpts(); showFinish(); schedule();
+  if (state.finish.skin > 0) needFaces();
+}
+$('undoBtn').addEventListener('click', () => { if (!hist.past.length) return; hist.future.push(hist.cur); hist.cur = hist.past.pop(); restoreSnap(hist.cur); histButtons(); });
+$('redoBtn').addEventListener('click', () => { if (!hist.future.length) return; hist.past.push(hist.cur); hist.cur = hist.future.pop(); restoreSnap(hist.cur); histButtons(); });
+
+// ---------- Smooth skin (P3D-038) ----------
+let facePending = null;
+function needFaces() {
+  if (state.face || facePending || !state.photo) return;
+  const photo = state.photo;
+  $('skinHint').textContent = 'Finding faces… (the first time downloads the face finder, about 20 MB)';
+  facePending = findFaces(photo).then((faces) => {
+    if (photo !== state.photo) return;
+    state.face = faces;
+    $('skinHint').textContent = faces.length ? 'Found ' + faces.length + (faces.length > 1 ? ' faces.' : ' face.') + ' Eyes, brows, nose and mouth stay sharp.' : 'No face found in this photo, so Smooth skin does nothing here.';
+    schedule();
+  }).catch((err) => {
+    console.error(err);
+    $('skinHint').textContent = 'The face finder could not start (' + (err && err.message || err) + '). It needs a connection the first time.';
+  }).finally(() => { facePending = null; });
+}
+
+// ---------- Touch up (P3D-030) ----------
+let brush = null, stroke = null;
+function setBrush(t) {
+  if (brush) brush.t = t;
+  $('brushSeg').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.brush === t));
+  bubble($('brushSeg'));
+}
+function startBrush() {
+  if (!state.depth) return;
+  if (state.view === 'photo' || state.view === 'rotate') setView('shaded');
+  brush = { t: ($('brushSeg').querySelector('button.on') || {}).dataset?.brush || 'raise' };
+  document.body.classList.add('brushing');
+  $('brushBar').hidden = false; $('touchBtn').classList.add('primary'); $('touchBtn').textContent = 'Touch up: on';
+  setBrush(brush.t); histButtons();
+  $('stage').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function endBrush() {
+  brush = null; stroke = null;
+  document.body.classList.remove('brushing');
+  $('brushBar').hidden = true; $('brushRing').hidden = true;
+  $('touchBtn').classList.remove('primary'); $('touchBtn').textContent = 'Touch up';
+}
+$('touchBtn').addEventListener('click', () => (brush ? endBrush() : startBrush()));
+$('brushDone').addEventListener('click', endBrush);
+$('brushUndo').addEventListener('click', () => $('undoBtn').click());
+for (const b of $('brushSeg').querySelectorAll('button')) b.addEventListener('click', () => setBrush(b.dataset.brush));
+$('clearEdits').addEventListener('click', () => { state.finish.edits = []; showFinishBits(); schedule(); commit(); });
+const brushR = () => (+$('brushSize').value || 6) / 200; // radius, share of the picture's width
+// Where the pointer is on the picture (the canvas can be letterboxed), 0..1.
+function picturePoint(e) {
+  const cv = $('preview'), r = cv.getBoundingClientRect();
+  const sc = Math.min(r.width / cv.width, r.height / cv.height), cw = cv.width * sc, ch = cv.height * sc;
+  return { x: (e.clientX - r.left - (r.width - cw) / 2) / cw, y: (e.clientY - r.top - (r.height - ch) / 2) / ch, cw };
+}
+function moveRing(e) {
+  const ring = $('brushRing'), br = $('stageBox').getBoundingClientRect(), p = picturePoint(e), d = brushR() * 2 * p.cw;
+  Object.assign(ring.style, { left: (e.clientX - br.left) + 'px', top: (e.clientY - br.top) + 'px', width: d + 'px', height: d + 'px' });
+  ring.hidden = false;
+}
+$('preview').addEventListener('pointerdown', (e) => {
+  if (!brush) return;
+  e.preventDefault(); $('preview').setPointerCapture(e.pointerId);
+  const p = picturePoint(e);
+  stroke = { t: brush.t, r: brushR(), s: (+$('brushStrength').value || 50) / 100, p: [p.x, p.y] };
+  state.finish.edits.push(stroke); moveRing(e); schedule();
+});
+$('preview').addEventListener('pointermove', (e) => {
+  if (!brush) return;
+  moveRing(e);
+  if (!stroke) return;
+  const p = picturePoint(e), n = stroke.p.length;
+  if (Math.hypot(p.x - stroke.p[n - 2], (p.y - stroke.p[n - 1]) * $('preview').height / $('preview').width) < stroke.r * 0.25) return;
+  stroke.p.push(+p.x.toFixed(4), +p.y.toFixed(4)); schedule();
+});
+const strokeEnd = () => { if (!stroke) return; stroke = null; showFinishBits(); commit(); };
+$('preview').addEventListener('pointerup', strokeEnd);
+$('preview').addEventListener('pointercancel', strokeEnd);
+$('preview').addEventListener('pointerleave', () => { if (!stroke) $('brushRing').hidden = true; });
+
+// ---------- Shape, frame and text (P3D-031, P3D-032) ----------
+const FIN_FIELDS = ['shape', 'arcDeg', 'outline', 'frameMm', 'frameH', 'text', 'textMm', 'textPos', 'textMode', 'textFont', 'skin'];
+for (const k of FIN_FIELDS) {
+  const el = $(k), num = el.type === 'number' || el.type === 'range';
+  el.addEventListener('input', () => {
+    state.finish[k] = num ? (+el.value || 0) : el.value;
+    showFinishBits(); schedule();
+    if (k === 'skin' && state.finish.skin > 0) needFaces();
+    if (k === 'shape' && state.view !== 'rotate' && state.finish.shape !== 'flat' && state.depth) setView('rotate');
+  });
+  el.addEventListener('change', commit);
+}
+$('frameRound').addEventListener('change', () => { state.finish.frameRound = $('frameRound').checked; schedule(); commit(); });
+function showFinish() {
+  for (const k of FIN_FIELDS) $(k).value = state.finish[k];
+  $('frameRound').checked = !!state.finish.frameRound;
+  showFinishBits();
+}
+function showFinishBits() {
+  const f = state.finish, flat = f.shape === 'flat', across = Math.round(mmInputs()[0] / Math.PI);
+  $('arcPick').hidden = f.shape !== 'curved';
+  $('outlinePick').hidden = !flat;
+  $('svgBtn').hidden = !flat || f.outline === 'rect';
+  $('flatNote').hidden = flat;
+  $('clearEdits').hidden = !f.edits.length;
+  $('shapeHint').textContent = {
+    flat: '',
+    curved: 'The photo bends around an arc, like a curved lithophane. Curve sets how far it bends.',
+    cylinder: 'The photo wraps once around a tube. The Width is the distance around it, so this tube is about ' + across + ' mm across. For a lamp shade turn on Invert, and see Lithophane extras for the base.',
+    ball: 'The photo wraps around a ball with an opening at the bottom for the light. The Width is the distance around it, so this ball is about ' + across + ' mm across. The photo is stretched to cover it.',
+  }[f.shape] || '';
+  $('standBtn').hidden = f.shape === 'curved';
+  $('standBtn').textContent = f.shape === 'cylinder' ? 'Lamp base (STL)' : f.shape === 'ball' ? 'Ball stand (STL)' : 'Stand (STL)';
+}
+
 // ---------- 4. Size, machine and export ----------
+const MESH_KINDS = ['stl', 'obj', '3mf'];
 function exportSize(kind) {
   const p = state.photo, widthMm = +$('widthMm').value || 100, ppm = +$('pxPerMm').value || 10;
   let w = Math.round(widthMm * ppm), h = Math.round(w * p.height / p.width);
-  if (kind === 'stl') { const s = Math.min(1, MAX_STL / Math.max(w, h)); w = Math.round(w * s); h = Math.round(h * s); }
+  if (MESH_KINDS.includes(kind)) {
+    const cap = kind === 'stl' && isFlat() && state.finish.outline === 'rect' ? MAX_STL : MAX_SHAPED;
+    const s = Math.min(1, cap / Math.max(w, h)); w = Math.round(w * s); h = Math.round(h * s);
+  }
   return [Math.max(2, w), Math.max(2, h)];
 }
 function updateSize() {
   if (!state.photo) return;
   const widthMm = +$('widthMm').value || 100, [w, h] = exportSize('png');
   $('sizeInfo').textContent = 'Finished size ' + widthMm + ' × ' + (widthMm * h / w).toFixed(1) + ' mm, heightmap ' + w + ' × ' + h + ' px.';
+  showFinishBits();
 }
 for (const id of ['widthMm', 'reliefMm', 'baseMm', 'pxPerMm']) $(id).addEventListener('input', () => { updateSize(); schedule(); });
 
@@ -486,32 +663,91 @@ function applyProfile(k, setValues) {
   if (setValues && p.widthMm) {
     $('widthMm').value = p.widthMm; $('reliefMm').value = p.reliefMm; $('baseMm').value = p.baseMm; $('pxPerMm').value = p.pxPerMm;
     $('invert').checked = state.opts.invert = !!p.invert;
+    state.finish.shape = p.shape || 'flat'; showFinish();
   }
   const best = p.export || 'png16';
   document.querySelectorAll('[data-export]').forEach((b) => b.classList.toggle('primary', b.dataset.export === best));
+  if (best === 'ply') $('crystalBox').open = true;
   $('profileTip').hidden = !p.tip; $('profileTip').textContent = p.tip || '';
 }
-$('profile').addEventListener('change', () => { saveProfile($('profile').value); applyProfile($('profile').value, true); updateSize(); schedule(); });
+$('profile').addEventListener('change', () => { saveProfile($('profile').value); applyProfile($('profile').value, true); updateSize(); schedule(); commit(); });
 applyProfile(savedProfile(), true);
-const bestExport = () => (PROFILES[$('profile').value] || {}).export || 'png16';
+const bestExport = () => { const e = (PROFILES[$('profile').value] || {}).export || 'png16'; return ['png16', 'png8', 'stl'].includes(e) ? e : 'png16'; };
 
-for (const b of document.querySelectorAll('[data-export]')) b.addEventListener('click', async () => {
+// Smooth 8-bit (dither) is remembered.
+$('dither').checked = localStorage.getItem('p3d.dither') !== '0';
+$('dither').addEventListener('change', () => localStorage.setItem('p3d.dither', $('dither').checked ? '1' : '0'));
+
+// CNC G-code settings (P3D-035), remembered on this device.
+const CNC_IDS = { finishTool: 'cncFinishTool', stepover: 'cncStepover', roughTool: 'cncRoughTool', stepDown: 'cncStepDown', allowance: 'cncAllowance', feed: 'cncFeed', plunge: 'cncPlunge', rpm: 'cncRpm', safeZ: 'cncSafeZ' };
+let cnc = { ...CNC_DEFAULTS };
+try { cnc = { ...cnc, ...JSON.parse(localStorage.getItem('p3d.cnc') || '{}') }; } catch {}
+function showCnc() { for (const [k, id] of Object.entries(CNC_IDS)) $(id).value = cnc[k]; }
+showCnc();
+for (const [k, id] of Object.entries(CNC_IDS)) $(id).addEventListener('input', () => {
+  const v = +$(id).value; if (v > 0 || (k === 'allowance' && v === 0)) cnc[k] = v;
+  try { localStorage.setItem('p3d.cnc', JSON.stringify(cnc)); } catch {}
+});
+
+const tick = () => new Promise((r) => setTimeout(r, 30));
+function alertStatus(t) { $('sizeInfo').textContent = t; }
+
+for (const b of document.querySelectorAll('[data-export]')) b.addEventListener('click', () => exportFile(b.dataset.export, b));
+async function exportFile(kind, b) {
   if (!state.depth) return;
-  const kind = b.dataset.export; b.disabled = true;
+  b.disabled = true;
   try {
-    const [w, h] = exportSize(kind);
+    const [widthMm, reliefMm, baseMm] = mmInputs(), tag = state.name + '_' + widthMm + 'mm';
+    if (kind === 'svg') {
+      const [w, h] = exportSize('png');
+      download(outlineSvg(state.finish.outline, widthMm, +(widthMm * h / w).toFixed(3)), tag + '_cutline.svg');
+      return;
+    }
+    const big = ['rough', 'finish', 'ply', ...MESH_KINDS].includes(kind);
+    if (big) { alertStatus('Making the file…'); await tick(); }
+    const [w, h] = kind === 'ply' ? crystalSize(...exportSize('png')) : exportSize(kind);
     const { lum } = lumAt(w, h);
-    const hm = makeHeightmap(state.depth, lum, w, h, state.opts);
-    const [widthMm, reliefMm, baseMm] = mmInputs();
-    const tag = state.name + '_' + widthMm + 'mm';
+    const { hm, mask } = reliefAt(w, h, lum);
+    const shapeTag = isFlat() ? '' : '_' + state.finish.shape;
     if (kind === 'png16') download(await png16(hm, w, h, w / widthMm), tag + '_16bit.png');
-    if (kind === 'png8') download(await png8(hm, w, h), tag + '_8bit.png');
-    if (kind === 'stl') download(stl(hm, w, h, widthMm, reliefMm, baseMm), tag + '.stl');
+    else if (kind === 'png8') download(await png8(hm, w, h, w / widthMm, $('dither').checked, mask), tag + '_8bit.png');
+    else if (kind === 'tiff') download(tiff16(hm, w, h, w / widthMm), tag + '_16bit.tif');
+    else if (MESH_KINDS.includes(kind)) {
+      const m = reliefMesh(hm, w, h, meshOpts(mask));
+      if (kind === 'stl') download(stlBlob(m), tag + shapeTag + '.stl');
+      if (kind === 'obj') download(objBlob(m, state.name), tag + shapeTag + '.obj');
+      if (kind === '3mf') download(await threeMfBlob(m, state.name), tag + shapeTag + '.3mf');
+    } else if (kind === 'ply') {
+      const spacing = +$('dotMm').value || 0.1;
+      const r = crystalPly(hm, lum, mask, w, h, { widthMm, depthMm: reliefMm, spacingMm: spacing, shading: $('crystalShade').checked });
+      download(r.blob, tag + '_crystal.ply');
+      alertStatus('Crystal point cloud: ' + r.count.toLocaleString() + ' points' + (r.spacing > spacing * 1.01 ? ', with the dot spacing widened to ' + r.spacing.toFixed(2) + ' mm to keep the file a size engraving software can open.' : '.'));
+    } else if (kind === 'rough' || kind === 'finish') {
+      const r = makeGcode(hm, w, h, { ...cnc, widthMm, reliefMm, name: state.name }, kind);
+      download(new Blob([r.text], { type: 'text/plain' }), tag + (kind === 'rough' ? '_rough_' + cnc.roughTool + 'mm' : '_finish_ball_' + cnc.finishTool + 'mm') + '.nc');
+      $('cncInfo').textContent = (kind === 'rough' ? 'Roughing' : 'Finishing') + ' pass saved: about ' + fmtTime(r.minutes) + ' at these feeds.';
+    }
+    if (big && kind !== 'ply') updateSize();
     setTimeout(() => happyCup(false), 900); // the happy moment: a relief file is saved (P3D-029)
   } catch (err) { console.error(err); alertStatus('Export failed: ' + (err && err.message || err)); }
   finally { b.disabled = false; }
+}
+
+// Lithophane extras (P3D-037): a stand, a lamp base or a ball stand, and a color print.
+$('standBtn').addEventListener('click', () => {
+  const [widthMm, reliefMm, baseMm] = mmInputs(), sh = state.finish.shape, tag = state.name + '_' + widthMm + 'mm';
+  const R = wrapRadius(widthMm), back = Math.max(baseMm, 0.6);
+  if (sh === 'cylinder') download(stlBlob(lampBaseMesh(R, R + back + reliefMm)), tag + '_lamp_base.stl');
+  else if (sh === 'ball') download(stlBlob(ballStandMesh(R, R + back + reliefMm)), tag + '_ball_stand.stl');
+  else download(stlBlob(standMesh(widthMm, baseMm + reliefMm)), tag + '_stand.stl');
 });
-function alertStatus(t) { $('sizeInfo').textContent = t; }
+$('colorBtn').addEventListener('click', async () => {
+  if (!state.photo) return;
+  const widthMm = mmInputs()[0], p = state.photo;
+  let w = Math.round(widthMm * 12); if (w > 6000) w = 6000; // about 300 dpi
+  const h = Math.max(2, Math.round(w * p.height / p.width));
+  download(await photoPng(p, w, h, w / widthMm), state.name + '_' + widthMm + 'mm_color_print.png');
+});
 
 // Calibration test card in the selected size and export.
 $('testCardBtn').addEventListener('click', async () => {
@@ -524,11 +760,102 @@ $('testCardBtn').addEventListener('click', async () => {
     if ($('invert').checked) for (let i = 0; i < hm.length; i++) hm[i] = 1 - hm[i];
     const tag = 'Photo3D_test_card_' + widthMm + 'mm';
     if (kind === 'png16') download(await png16(hm, w, h, w / widthMm), tag + '_16bit.png');
-    if (kind === 'png8') download(await png8(hm, w, h), tag + '_8bit.png');
-    if (kind === 'stl') download(stl(hm, w, h, widthMm, reliefMm, baseMm), tag + '.stl');
+    if (kind === 'png8') download(await png8(hm, w, h, w / widthMm, $('dither').checked), tag + '_8bit.png');
+    if (kind === 'stl') download(stlBlob(reliefMesh(hm, w, h, { widthMm, reliefMm, baseMm, shape: 'flat' })), tag + '.stl');
   } catch (err) { console.error(err); alertStatus('Test card failed: ' + (err && err.message || err)); }
   finally { $('testCardBtn').disabled = false; }
 });
+
+// ---------- My projects (P3D-034) ----------
+// Saved on this device (IndexedDB): photo, depth, faces, every setting and touch-up.
+async function projectRecord(name) {
+  const photo = await new Promise((r) => state.photo.toBlob(r, 'image/jpeg', 0.92));
+  const t = document.createElement('canvas'), k = 160 / Math.max(state.photo.width, state.photo.height);
+  t.width = Math.max(2, Math.round(state.photo.width * k)); t.height = Math.max(2, Math.round(state.photo.height * k));
+  const src = state.depth && state.view !== 'rotate' && !$('preview').hidden ? $('preview') : state.photo;
+  t.getContext('2d').drawImage(src, 0, 0, t.width, t.height);
+  return {
+    id: state.projectId || 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    name, t: Date.now(), thumb: t.toDataURL('image/jpeg', 0.7), photo, photoName: state.name,
+    depth: state.depth, depthLabel: state.depthLabel || '', face: state.face,
+    opts: state.opts, finish: state.finish,
+    size: { profile: $('profile').value, widthMm: $('widthMm').value, reliefMm: $('reliefMm').value, baseMm: $('baseMm').value, pxPerMm: $('pxPerMm').value },
+  };
+}
+async function openProjects() {
+  $('saveRow').hidden = !state.photo;
+  $('projectName').value = state.projectName || state.name;
+  $('projectSaveNew').hidden = !state.projectId;
+  $('projectStatus').textContent = '';
+  await fillProjects();
+  if (!$('projects').open) $('projects').showModal();
+}
+async function fillProjects() {
+  let list = [];
+  try { list = await listProjects(); } catch (err) { console.error(err); }
+  const ul = $('projectList'); ul.innerHTML = '';
+  $('projectNone').hidden = list.length > 0;
+  for (const p of list) {
+    const li = document.createElement('li'), img = new Image(), txt = document.createElement('span'), row = document.createElement('span');
+    img.src = p.thumb || ''; img.alt = '';
+    const b = document.createElement('b'); b.textContent = p.name; b.dataset.notr = '';
+    const sm = document.createElement('small'); sm.textContent = new Date(p.t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) + (p.id === state.projectId ? ' · open now' : '');
+    txt.append(b, sm); row.className = 'row';
+    const open = document.createElement('button'); open.className = 'btn small primary'; open.textContent = 'Open';
+    open.addEventListener('click', () => openProject(p.id));
+    const del = document.createElement('button'); del.className = 'btn small'; del.textContent = 'Delete';
+    del.addEventListener('click', async () => {
+      if (!del.dataset.sure) { del.dataset.sure = '1'; del.textContent = 'Delete?'; setTimeout(() => { delete del.dataset.sure; del.textContent = 'Delete'; }, 4000); return; }
+      await deleteProject(p.id);
+      if (state.projectId === p.id) state.projectId = null;
+      $('projectSaveNew').hidden = !state.projectId;
+      fillProjects();
+    });
+    row.append(open, del); li.append(img, txt, row); ul.append(li);
+  }
+}
+async function saveProject(asNew) {
+  if (!state.photo) return;
+  if (asNew) state.projectId = null;
+  const name = ($('projectName').value || state.name).trim().slice(0, 60) || 'Relief';
+  $('projectSave').disabled = true;
+  try {
+    const rec = await projectRecord(name);
+    await putProject(rec);
+    state.projectId = rec.id; state.projectName = name;
+    $('projectStatus').textContent = 'Saved “' + name + '” on this device.';
+    $('projectSaveNew').hidden = false;
+    fillProjects();
+  } catch (err) {
+    console.error(err);
+    $('projectStatus').textContent = 'Could not save (' + (err && err.message || err) + '). The device may be out of space for this app; delete an old project and try again.';
+  } finally { $('projectSave').disabled = false; }
+}
+async function openProject(id) {
+  const p = await getProject(id).catch(() => null);
+  if (!p) { $('projectStatus').textContent = 'That project could not be opened.'; return; }
+  $('projects').close();
+  await loadPhoto(p.photo, p.photoName || 'relief', true);
+  state.projectId = p.id; state.projectName = p.name;
+  state.opts = { ...DEFAULTS, ...p.opts }; state.finish = { ...freshFinish(), ...p.finish };
+  showOpts();
+  if (p.size) {
+    applyProfile(p.size.profile, false);
+    for (const k of ['widthMm', 'reliefMm', 'baseMm', 'pxPerMm']) if (p.size[k] != null) $(k).value = p.size[k];
+  }
+  showFinish();
+  if (p.depth) {
+    state.depth = p.depth; state.depthLabel = p.depthLabel; state.face = p.face || null;
+    kv('session', { depth: state.depth, t: Date.now() }).catch(() => {});
+    depthReady();
+  }
+  setStatus('Opened “' + p.name + '”.' + (p.depth ? '' : ' Tap Make relief.'));
+}
+$('projectsBtn').addEventListener('click', openProjects);
+$('saveProjectBtn').addEventListener('click', openProjects);
+$('projectSave').addEventListener('click', () => saveProject(false));
+$('projectSaveNew').addEventListener('click', () => saveProject(true));
+$('closeProjects').addEventListener('click', () => $('projects').close());
 
 // ---------- Menu, What's new, Report a problem ----------
 $('ver').textContent = APP_NAME + ' ' + VERSION + ' · build ' + BUILD;
@@ -553,6 +880,7 @@ const openReport = setupReport($('report'), () => ({
 $('helpBtn').addEventListener('click', () => openHelp());
 $('menuHelp').addEventListener('click', () => { $('menu').close(); openHelp(); });
 $('menuReport').addEventListener('click', () => { $('menu').close(); openReport(); });
+$('menuProjects').addEventListener('click', () => { $('menu').close(); openProjects(); });
 
 // Share app (P3D-027): the device's share sheet, else copy the link, else show it.
 $('menuShare').addEventListener('click', async () => {

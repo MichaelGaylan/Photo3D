@@ -14,6 +14,17 @@ Standing rule (Gaylan, 2026-11-28): only free services, and only models, librari
 - [ ] P3D-018 · AI background cut-out (part of P3D-006) · UI · M · added 2026-11-28 — on hold 2026-11-28 (Gaylan). RMBG-2.0 is ruled out (non-commercial license). If picked up later, use a commercial-use model: BiRefNet (MIT, large download) or MODNet / U2-Net-p (Apache 2.0, small, rougher). The depth-based Remove background slider and Crop cover most cases meanwhile
 
 ## 🟣 Done
+### 0.9.0 · build 2026.12.09-1
+- [x] P3D-033 · Dithered 8-bit PNG (Floyd–Steinberg, on by default, Smooth 8-bit checkbox), 16-bit TIFF and color print PNG with print size; 3MF (zip, millimeters) and OBJ besides STL · Data · S
+- [x] P3D-030 · Touch-up brushes (Raise, Lower, Smooth, Restore, size, strength, stroke undo), plus Undo/Redo for every slider, style, touch-up, shape, frame and text change · UI · L
+- [x] P3D-031 · Shapes in the 3D files and Rotate 3D: flat, curved panel (30–240°), cylinder (lamp shade, Width = distance around), ball (moon lamp, light opening); outlines rectangle, rounded, oval/circle, heart, with SVG cut line; heightmaps stay flat · Data · M
+- [x] P3D-032 · Frame (width, height, rounded edge) and one line of text (size, top/middle/bottom, raised/engraved, 3 fonts) · UI · M
+- [x] P3D-034 · My projects in IndexedDB (photo, depth, faces, all settings, size; save, save as new, open, delete); photo Undo now 6 steps (3 on iPhone/iPad) · UI · M
+- [x] P3D-035 · CNC G-code from the app: flat end mill roughing by levels with finish allowance, ball-nose zigzag finishing with stepover, time estimate, settings kept on device; GRBL-style millimeters · Data · L
+- [x] P3D-036 · Crystal 3D photo: binary PLY point cloud following the relief, dot spacing, photo shading, 3 million point cap; Crystal machine profile · Data · M
+- [x] P3D-037 · Lithophane extras: stand with slot, lamp base for the cylinder (LED tea light hole), ball stand, color print; Lithophane lamp machine profile · Data · M
+- [x] P3D-038 · Smooth skin: MediaPipe Face Landmarker (tasks-vision 1.3.0, Apache-2.0; face_landmarker model card says Apache 2.0), whole photo plus 4 tiles for small faces, up to 8 faces; eyes, brows, nose and mouth kept sharp · Data · M
+- [x] P3D-039 · Spanish, French, German and Portuguese for every screen (table in js/i18n-table.js, device language first, Language in the menu) and the whole Help guide (js/help-es/fr/de/pt.js). USER-GUIDE.md and the PDF stay English · i18n · M
 ### 0.8.0 · build 2026.12.08-5
 - [x] P3D-029 · Buy me a coffee (Gaylan's donate handoff, 2026-12-08, same scheme as Dulypad BILL-039/043/051): cup link at the top of the menu and a button in About, opening Photo3D's Square link (DONATE_URL in js/config.js) in a new tab. Gentle asks taking turns: a card drifting along the bottom of the main screen (×, Don't ask again), or a wiggling DONATE cup right after a relief file is exported. Nothing for 3 days and 5 opens, then one ask per 2 weeks in total, none for 90 days after any donate tap, Don't ask again is for good. Counters only in localStorage p3d.coffee; nothing sent. English only (the app has no other language yet). Help topic added, Menu and Privacy topics updated · UI · S
 ### 0.7.1 · build 2026.12.08-4

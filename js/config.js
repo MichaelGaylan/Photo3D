@@ -1,11 +1,12 @@
 // Release: bump VERSION and BUILD, add a WHATS_NEW line, and bump CACHE in sw.js.
 export const APP_NAME = 'Photo3D';
-export const VERSION = '0.8.0';
-export const BUILD = '2026.12.08-5';
+export const VERSION = '0.9.0';
+export const BUILD = '2026.12.09-1';
 // The public address that Share app sends (P3D-027), also from a test copy of the app.
 export const APP_URL = 'https://michaelgaylan.github.io/Photo3D/';
 
 export const WHATS_NEW = [
+  ['0.9.0', 'Photo3D is now in English, Spanish, French, German and Portuguese (Language in the menu). Touch up the relief with a brush; Undo and Redo for every change; Smooth skin on faces; curved, cylinder (lamp shade) and ball (moon lamp) shapes; heart, oval and rounded outlines; frame and text; 3MF, OBJ, TIFF and smoother 8-bit files; stands and lamp bases; crystal 3D photos; CNC G-code; and My projects to save your work.'],
   ['0.8.0', 'Buy me a coffee: Photo3D is free, and if it helps you, the coffee link at the top of the menu (and in About) opens a tip page. Now and then, never in your first few days, Photo3D asks gently, at most once every two weeks. Tap Don\'t ask again and it stops for good.'],
   ['0.7.1', 'Report a problem and My tickets work again: the support desk moved to a new address.'],
   ['0.7.0', 'Lighting stack: take 3 to 6 photos from a steady phone while you move one light around a coin, carving or piece of fabric, and Photo3D measures the real surface for very crisp detail. Find it under 1 · Photo.'],

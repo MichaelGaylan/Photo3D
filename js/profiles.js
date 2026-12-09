@@ -15,8 +15,12 @@ export const PROFILES = {
              tip: 'For a 1/32" or 0.5 mm ball nose: shallow relief, high resolution, step-over 8 to 10%.' },
   litho:   { label: '3D printer · lithophane', widthMm: 100, reliefMm: 2.4, baseMm: 0.8, pxPerMm: 5, export: 'stl', invert: true,
              tip: 'Print upright at 100% infill in white PLA; thick parts show dark when lit from behind.' },
+  lamp:    { label: '3D printer · lithophane lamp (cylinder)', widthMm: 250, reliefMm: 2.4, baseMm: 0.8, pxPerMm: 4, export: 'stl', invert: true, shape: 'cylinder',
+             tip: 'The photo wraps around a tube about 80 mm across. Print upright at 100% infill in white PLA, and get the lamp base under Lithophane extras.' },
   print:   { label: '3D printer · relief plaque', widthMm: 100, reliefMm: 4, baseMm: 2, pxPerMm: 5, export: 'stl', invert: false,
              tip: 'Print flat with a 0.4 mm nozzle and 0.12 mm layers for smooth slopes.' },
+  crystal: { label: 'Crystal · inner engraving (glass)', widthMm: 50, reliefMm: 12, baseMm: 0, pxPerMm: 10, export: 'ply', invert: false,
+             tip: 'Download the Crystal point cloud (PLY) below for xTool inner engraving or other subsurface lasers. Relief depth is the depth inside the glass.' },
 };
 
 const KEY = 'p3d.profile';

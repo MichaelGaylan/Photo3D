@@ -1,4 +1,5 @@
-// File exports: 16-bit grayscale PNG, 8-bit PNG, binary STL.
+// File exports: 16-bit grayscale PNG and TIFF, dithered 8-bit PNG, color print PNG,
+// and 3D files (STL, OBJ, 3MF) from a mesh made in mesh.js (P3D-033).
 
 const CRC = (() => {
   const t = new Uint32Array(256);
@@ -41,44 +42,81 @@ export async function png16(hm, w, h, pxPerMm) {
   return new Blob([sig, chunk('IHDR', ihdr), chunk('pHYs', phys), chunk('IDAT', await zlib(raw)), chunk('IEND', new Uint8Array(0))], { type: 'image/png' });
 }
 
-export function png8(hm, w, h) {
-  const c = new OffscreenCanvas(w, h), g = c.getContext('2d'), img = g.createImageData(w, h);
-  for (let i = 0; i < w * h; i++) { const v = Math.round(hm[i] * 255); img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255; }
-  g.putImageData(img, 0, 0);
-  return c.convertToBlob({ type: 'image/png' });
+// 8-bit grayscale PNG with the print size set. dither: Floyd-Steinberg error diffusion,
+// so smooth slopes don't carve as visible steps (banding). mask (optional, 0..1 per pixel):
+// pixels outside the outline are transparent, which laser software skips.
+export async function png8(hm, w, h, pxPerMm, dither = true, mask = null) {
+  const ch = mask ? 2 : 1, raw = new Uint8Array(h * (1 + w * ch));
+  let err = dither ? new Float32Array(w + 2) : null, nxt = dither ? new Float32Array(w + 2) : null;
+  for (let y = 0; y < h; y++) {
+    const row = y * (1 + w * ch);
+    raw[row] = 0;
+    // Serpentine order spreads the error evenly.
+    const ltr = (y & 1) === 0;
+    if (dither) nxt.fill(0);
+    for (let k = 0; k < w; k++) {
+      const x = ltr ? k : w - 1 - k, want = Math.min(1, Math.max(0, hm[y * w + x])) * 255;
+      let v;
+      if (dither) {
+        const t = want + err[x + 1];
+        v = Math.min(255, Math.max(0, Math.round(t)));
+        const e = t - v, d = ltr ? 1 : -1;
+        err[x + 1 + d] += e * 7 / 16; nxt[x + 1 - d] += e * 3 / 16; nxt[x + 1] += e * 5 / 16; nxt[x + 1 + d] += e * 1 / 16;
+      } else v = Math.round(want);
+      raw[row + 1 + x * ch] = v;
+      if (mask) raw[row + 2 + x * ch] = mask[y * w + x] >= 0.5 ? 255 : 0;
+    }
+    if (dither) { const t = err; err = nxt; nxt = t; }
+  }
+  return pngBlob(raw, w, h, 8, mask ? 4 : 0, pxPerMm);
 }
 
-// Watertight binary STL: relief top, flat bottom, four walls. Sizes in mm.
-export function stl(hm, w, h, widthMm, reliefMm, baseMm) {
-  const heightMm = widthMm * (h / w);
-  const sx = widthMm / (w - 1), sy = heightMm / (h - 1);
-  const X = (x) => x * sx, Y = (y) => heightMm - y * sy, Z = (x, y) => baseMm + hm[y * w + x] * reliefMm;
-  const nEdge = ((w - 1) + (h - 1)) * 2, nTop = (w - 1) * (h - 1) * 2, nWalls = nEdge * 2, nBottom = nEdge;
-  const count = nTop + nWalls + nBottom;
-  const buf = new ArrayBuffer(84 + count * 50), dv = new DataView(buf);
-  dv.setUint32(80, count, true);
-  let o = 84;
-  const tri = (a, b, c) => {
-    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
-    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1;
-    for (const v of [[nx / l, ny / l, nz / l], a, b, c]) { dv.setFloat32(o, v[0], true); dv.setFloat32(o + 4, v[1], true); dv.setFloat32(o + 8, v[2], true); o += 12; }
-    o += 2;
-  };
-  const P = (x, y) => [X(x), Y(y), Z(x, y)];
-  for (let y = 0; y < h - 1; y++) for (let x = 0; x < w - 1; x++) {
-    const a = P(x, y), b = P(x + 1, y), c = P(x, y + 1), d = P(x + 1, y + 1);
-    tri(a, c, b); tri(b, c, d);
+async function pngBlob(raw, w, h, depth, colorType, pxPerMm) {
+  const ihdr = new Uint8Array(13), dv = new DataView(ihdr.buffer);
+  dv.setUint32(0, w); dv.setUint32(4, h); ihdr[8] = depth; ihdr[9] = colorType;
+  const parts = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr)];
+  if (pxPerMm) parts.push(physChunk(pxPerMm));
+  parts.push(chunk('IDAT', await zlib(raw)), chunk('IEND', new Uint8Array(0)));
+  return new Blob(parts, { type: 'image/png' });
+}
+function physChunk(pxPerMm) {
+  const phys = new Uint8Array(9), pv = new DataView(phys.buffer), ppm = Math.round(pxPerMm * 1000);
+  pv.setUint32(0, ppm); pv.setUint32(4, ppm); phys[8] = 1;
+  return chunk('pHYs', phys);
+}
+
+// Color photo as a PNG with its print size set (lithophane color print, P3D-037).
+export async function photoPng(canvas, w, h, pxPerMm) {
+  const c = new OffscreenCanvas(w, h), g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(canvas, 0, 0, w, h);
+  const px = g.getImageData(0, 0, w, h).data, raw = new Uint8Array(h * (1 + w * 3));
+  for (let y = 0; y < h; y++) {
+    const row = y * (1 + w * 3);
+    for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, o = row + 1 + x * 3; raw[o] = px[i]; raw[o + 1] = px[i + 1]; raw[o + 2] = px[i + 2]; }
   }
-  const mid = [widthMm / 2, heightMm / 2, 0];
-  // Each edge segment adds two wall triangles and one bottom triangle fanned
-  // from the middle, so every edge is shared exactly twice (watertight).
-  const wall = (p0, p1) => { // p = [x,y] grid points along the edge, outward-facing
-    const t0 = P(...p0), t1 = P(...p1), b0 = [t0[0], t0[1], 0], b1 = [t1[0], t1[1], 0];
-    tri(t0, b0, t1); tri(t1, b0, b1); tri(mid, b1, b0);
+  return pngBlob(raw, w, h, 8, 2, pxPerMm);
+}
+
+// 16-bit grayscale TIFF (uncompressed, one strip) with the print size set.
+export function tiff16(hm, w, h, pxPerMm) {
+  const n = 12, ifd = 8, ifdLen = 2 + n * 12 + 4, res = ifd + ifdLen, data = res + 16;
+  const buf = new ArrayBuffer(data + w * h * 2), dv = new DataView(buf);
+  dv.setUint16(0, 0x4949); dv.setUint16(2, 42, true); dv.setUint32(4, ifd, true);
+  dv.setUint16(ifd, n, true);
+  let o = ifd + 2;
+  const tag = (id, type, count, value) => {
+    dv.setUint16(o, id, true); dv.setUint16(o + 2, type, true); dv.setUint32(o + 4, count, true);
+    if (type === 3 && count === 1) dv.setUint16(o + 8, value, true); else dv.setUint32(o + 8, value, true);
+    o += 12;
   };
-  for (let x = 0; x < w - 1; x++) { wall([x + 1, 0], [x, 0]); wall([x, h - 1], [x + 1, h - 1]); }
-  for (let y = 0; y < h - 1; y++) { wall([0, y], [0, y + 1]); wall([w - 1, y + 1], [w - 1, y]); }
-  return new Blob([buf], { type: 'model/stl' });
+  tag(256, 4, 1, w); tag(257, 4, 1, h); tag(258, 3, 1, 16); tag(259, 3, 1, 1); tag(262, 3, 1, 1);
+  tag(273, 4, 1, data); tag(277, 3, 1, 1); tag(278, 4, 1, h); tag(279, 4, 1, w * h * 2);
+  tag(282, 5, 1, res); tag(283, 5, 1, res + 8); tag(296, 3, 1, 3); // resolution in pixels per centimeter
+  dv.setUint32(o, 0, true); // no next IFD
+  const ppcm = Math.round(pxPerMm * 10 * 1000);
+  dv.setUint32(res, ppcm, true); dv.setUint32(res + 4, 1000, true); dv.setUint32(res + 8, ppcm, true); dv.setUint32(res + 12, 1000, true);
+  for (let i = 0; i < w * h; i++) dv.setUint16(data + i * 2, Math.round(Math.min(1, Math.max(0, hm[i])) * 65535), true);
+  return new Blob([buf], { type: 'image/tiff' });
 }
 
 export function download(blob, name) {

@@ -211,7 +211,7 @@ export function setupReport(dialog, context) {
       } catch {}
     }
     const l = myTickets();
-    $('myTickets').innerHTML = l.length ? l.map((t) => '<li><button class="linkish" data-no="' + esc(t.no) + '"><b>' + esc(t.no) + '</b> ' + esc(t.subject || '') + ' <small>' + esc(STATUS[t.status] || t.status || '') + ' · ' + esc(when(t.at)) + '</small></button></li>').join('')
+    $('myTickets').innerHTML = l.length ? l.map((t) => '<li><button class="linkish" data-no="' + esc(t.no) + '"><b>' + esc(t.no) + '</b> <span data-notr>' + esc(t.subject || '') + '</span> <small>' + esc(STATUS[t.status] || t.status || '') + ' · ' + esc(when(t.at)) + '</small></button></li>').join('')
       : '<li class="hint">No reports sent from this device yet.</li>';
   }
   $('myTickets').addEventListener('click', (e) => { const b = e.target.closest('[data-no]'); if (b) openTicket(b.dataset.no); });
@@ -226,7 +226,7 @@ export function setupReport(dialog, context) {
   function showTicket(t) {
     keepTicket(t); renderTickets();
     $('ticketHead').textContent = t.no + ' · ' + (STATUS[t.status] || t.status);
-    $('ticketMsgs').innerHTML = (t.msgs || []).map((m) => '<div class="msg ' + esc(m.from) + '"><small>' + esc(m.from === 'person' ? 'You' : m.name || m.from) + ' · ' + esc(when(m.at)) + '</small><p>' + esc(m.text).replace(/\n/g, '<br>') + '</p></div>').join('');
+    $('ticketMsgs').innerHTML = (t.msgs || []).map((m) => '<div class="msg ' + esc(m.from) + '"><small>' + esc(m.from === 'person' ? 'You' : m.name || m.from) + ' · ' + esc(when(m.at)) + '</small><p data-notr>' + esc(m.text).replace(/\n/g, '<br>') + '</p></div>').join('');
     $('ticketClose').hidden = t.status === 'closed';
     $('ticketReopen').hidden = t.status !== 'closed';
   }

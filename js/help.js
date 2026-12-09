@@ -1,6 +1,8 @@
 // Help (P3D-019): the user guide inside the app, with a search box.
-// Topics open one at a time. Text lives in js/help-text.js.
-import { TOPICS } from './help-text.js';
+// Topics open one at a time. Text lives in js/help-text.js (English) and
+// js/help-es.js, help-fr.js, help-de.js, help-pt.js (P3D-039), picked by the app language.
+import { LANG } from './i18n.js';
+const { TOPICS } = await import(LANG === 'en' ? './help-text.js' : './help-' + LANG + '.js');
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');

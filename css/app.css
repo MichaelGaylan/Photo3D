@@ -104,7 +104,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .grid label, label.field { font-size: 14px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
 label.field { margin-bottom: 10px; }
-input[type=number], textarea, select { background: var(--field); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 9px; font: inherit; width: 100%; }
+input[type=number], input[type=text], textarea, select { background: var(--field); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 9px; font: inherit; width: 100%; }
 select { appearance: auto; }
 
 /* ---------- Crop (P3D-006) ---------- */
@@ -196,3 +196,25 @@ body:has(#coffee:not([hidden])) .work { padding-bottom: 180px; } /* the card nev
 .cup.cupOn { transform: scale(1); opacity: 1; pointer-events: auto; animation: cupWiggle 1.5s ease-in-out .4s 4; }
 @keyframes cupWiggle { 0%, 100% { rotate: 0deg; } 20% { rotate: -8deg; } 40% { rotate: 7deg; } 60% { rotate: -4deg; } 80% { rotate: 2deg; } }
 @media (prefers-reduced-motion: reduce) { .coffee, .cupsvg .steam path, .cup.cupOn { animation: none; } .cup { transition: opacity .3s; } }
+
+/* Touch up (P3D-030) */
+.brushBar { margin-top: 8px; }
+.brushBar label.slider { margin: 8px 0; }
+#brushRing { position: absolute; pointer-events: none; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.6); transform: translate(-50%, -50%); }
+body.brushing canvas#preview { touch-action: none; cursor: crosshair; }
+.cardHead { margin: 0 0 6px; }
+.cardHead h2 { margin: 0 !important; }
+.check { display: flex; align-items: center; gap: 8px; font-size: 15px; margin: 8px 0; }
+.grid .checkCell { flex-direction: row; align-items: center; color: var(--text); padding-top: 18px; }
+details.more { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 4px; }
+details.more summary { cursor: pointer; padding: 8px 0; font-weight: 600; }
+details.more .grid { margin-bottom: 4px; }
+
+/* My projects (P3D-034) */
+.projectList { list-style: none; padding: 0 !important; display: grid; gap: 8px; margin: 8px 0 !important; }
+.projectList li { display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; align-items: center; background: var(--field); border: 1px solid var(--line); border-radius: 12px; padding: 8px; color: var(--text); }
+.projectList img { width: 64px; height: 48px; object-fit: cover; border-radius: 8px; background: #000; }
+.projectList b { display: block; font-size: 15px; }
+.projectList small { color: var(--muted); }
+.projectList .row { margin: 0; gap: 6px; }
+#langSel { margin-bottom: 4px; }

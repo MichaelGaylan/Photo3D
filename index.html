@@ -15,7 +15,7 @@
 </head>
 <body>
 <header class="top">
-  <h1><span class="glow">Photo</span>3D</h1>
+  <h1 data-notr><span class="glow">Photo</span>3D</h1>
   <span class="topRight">
     <span class="dock" role="group" aria-label="Controls position">
       <button class="icon small" data-dock="left" title="Controls on the left" aria-label="Controls on the left">◧</button>
@@ -32,6 +32,7 @@
     <div class="stageBox" id="stageBox">
       <canvas id="preview"></canvas>
       <div id="view3d" hidden></div>
+      <div id="brushRing" hidden></div>
       <div id="cropBox" hidden><div id="cropRect"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div>
     </div>
     <div class="seg" id="viewSeg" role="tablist">
@@ -46,6 +47,22 @@
       <button class="btn small" id="cropCancel">Cancel</button>
       <button class="btn small primary" id="cropApply">Apply crop</button>
     </div>
+    <div id="brushBar" class="brushBar" hidden>
+      <div class="seg" id="brushSeg" role="tablist" aria-label="Brush">
+        <span class="bubble" aria-hidden="true"></span>
+        <button data-brush="raise" class="on">Raise</button>
+        <button data-brush="lower">Lower</button>
+        <button data-brush="smooth">Smooth</button>
+        <button data-brush="restore">Restore</button>
+      </div>
+      <label class="slider">Brush size <input type="range" id="brushSize" min="1" max="25" value="6"></label>
+      <label class="slider">Strength <input type="range" id="brushStrength" min="5" max="100" value="50"></label>
+      <div class="row wrap">
+        <span class="hint grow">Paint on the picture. Undo takes back the last stroke.</span>
+        <button class="btn small" id="brushUndo">Undo</button>
+        <button class="btn small primary" id="brushDone">Done</button>
+      </div>
+    </div>
     <p class="hint" id="viewHint" hidden>Drag to turn, pinch or scroll to zoom, double-tap to reset.</p>
   </section>
 
@@ -56,6 +73,7 @@
       <label class="btn primary">Take photo<input id="camIn" type="file" accept="image/*" capture="environment" hidden></label>
       <label class="btn">Choose photo<input id="fileIn" type="file" accept="image/*" hidden></label>
       <label class="btn">Lighting stack<input id="stackIn" type="file" accept="image/*" multiple hidden></label>
+      <button class="btn" id="projectsBtn">My projects</button>
     </div>
     <div id="photoTools" hidden>
       <div class="row wrap">
@@ -86,7 +104,9 @@
   </section>
 
   <section class="card" id="stepAdjust" hidden>
-    <h2>3 · Adjust</h2>
+    <div class="row cardHead"><h2 class="grow">3 · Adjust</h2>
+      <button class="btn small" id="undoBtn" disabled title="Undo the last change">↶ Undo</button>
+      <button class="btn small" id="redoBtn" disabled title="Redo">↷ Redo</button></div>
     <div class="seg" id="styleSeg" role="tablist" aria-label="Relief style">
       <span class="bubble" aria-hidden="true"></span>
       <button data-style="sculpt" class="on">Sculpted</button>
@@ -101,6 +121,46 @@
       <label>Contrast <input type="range" id="gamma" min="50" max="200"></label>
       <label>Remove background <input type="range" id="background" min="0" max="60"></label>
       <label class="check"><input type="checkbox" id="invert"> Invert (lithophane or mold)</label>
+      <label>Smooth skin <input type="range" id="skin" min="0" max="100" value="0"></label>
+    </div>
+    <p class="hint" id="skinHint">Smooth skin finds faces and smooths the skin, keeping eyes, brows, nose and mouth sharp. The first time it downloads a face finder (about 20 MB).</p>
+    <h3>Touch up</h3>
+    <p class="hint">Paint on the picture to raise, lower or smooth one spot, such as a flat nose or a lumpy background.</p>
+    <div class="row wrap">
+      <button class="btn" id="touchBtn">Touch up</button>
+      <button class="btn small" id="clearEdits" hidden>Clear touch-ups</button>
+    </div>
+  </section>
+
+  <section class="card" id="stepShape" hidden>
+    <h2>Shape, frame and text</h2>
+    <label class="field">Shape <select id="shape">
+      <option value="flat">Flat</option>
+      <option value="curved">Curved panel</option>
+      <option value="cylinder">Cylinder (lamp shade)</option>
+      <option value="ball">Ball (moon lamp)</option>
+    </select></label>
+    <label class="slider" id="arcPick" hidden>Curve <input type="range" id="arcDeg" min="30" max="240" step="5" value="120"></label>
+    <label class="field" id="outlinePick">Outline <select id="outline">
+      <option value="rect">Rectangle</option>
+      <option value="rounded">Rounded corners</option>
+      <option value="oval">Oval or circle</option>
+      <option value="heart">Heart</option>
+    </select></label>
+    <p class="hint" id="shapeHint"></p>
+    <h3>Frame</h3>
+    <div class="grid">
+      <label>Frame width (mm) <input type="number" id="frameMm" value="0" min="0" max="40" step="0.5"></label>
+      <label>Frame height (%) <input type="number" id="frameH" value="100" min="0" max="100" step="5"></label>
+    </div>
+    <label class="check"><input type="checkbox" id="frameRound" checked> Rounded frame edge</label>
+    <h3>Text</h3>
+    <label class="field">Text <input type="text" id="text" maxlength="80" placeholder="For example: Max 2026"></label>
+    <div class="grid">
+      <label>Letter height (mm) <input type="number" id="textMm" value="10" min="2" max="100" step="0.5"></label>
+      <label>Place <select id="textPos"><option value="bottom">Bottom</option><option value="top">Top</option><option value="middle">Middle</option></select></label>
+      <label>Style <select id="textMode"><option value="raised">Raised</option><option value="engraved">Engraved</option></select></label>
+      <label>Font <select id="textFont"><option value="sans">Sans</option><option value="serif">Serif</option></select></label>
     </div>
   </section>
 
@@ -118,9 +178,57 @@
     <div class="row wrap">
       <button class="btn" data-export="png16">Heightmap PNG (16-bit)</button>
       <button class="btn" data-export="png8">PNG (8-bit, LightBurn)</button>
-      <button class="btn" data-export="stl">STL (3D model)</button>
+      <button class="btn" data-export="tiff">TIFF (16-bit)</button>
     </div>
-    <p class="hint">16-bit keeps smooth slopes for CNC finishing passes. Use 8-bit for laser software that only reads normal images. STL is for CAM software (Fusion, Carveco, Vectric) and 3D printers.</p>
+    <label class="check"><input type="checkbox" id="dither" checked> Smooth 8-bit (dither, no banding)</label>
+    <div class="row wrap">
+      <button class="btn" data-export="stl">STL (3D model)</button>
+      <button class="btn" data-export="3mf">3MF</button>
+      <button class="btn" data-export="obj">OBJ</button>
+      <button class="btn" data-export="svg" id="svgBtn" hidden>Cut line (SVG)</button>
+    </div>
+    <p class="hint">16-bit PNG or TIFF keeps smooth slopes for CNC finishing passes. Use 8-bit for laser software that only reads normal images. STL, 3MF and OBJ are for CAM software (Fusion, Carveco, Vectric) and 3D printers; 3MF keeps the size in millimeters in slicers.</p>
+    <p class="hint" id="flatNote" hidden>Heightmaps are always flat (for lasers, rotary and CNC). The shape goes into STL, 3MF and OBJ.</p>
+    <details class="more" id="lithoBox">
+      <summary>Lithophane extras</summary>
+      <p class="hint">A stand that holds a flat lithophane upright, a round base with a hole for an LED tea light under a cylinder lamp shade, or a ring stand for a ball lamp. They fit the Width, Relief depth and Base above. The color print is your photo at the piece's size, to print on paper and place behind a lithophane for color.</p>
+      <div class="row wrap">
+        <button class="btn" id="standBtn">Stand (STL)</button>
+        <button class="btn" id="colorBtn">Color print (PNG)</button>
+      </div>
+    </details>
+    <details class="more" id="crystalBox">
+      <summary>Crystal 3D photo</summary>
+      <p class="hint">A point cloud (PLY) for engraving inside glass or crystal, such as xTool inner engraving. It uses the Width, and Relief depth as the depth inside the glass (5 to 20 mm suits most cubes). Smaller dot spacing gives a denser, brighter picture.</p>
+      <div class="grid">
+        <label>Dot spacing (mm) <input type="number" id="dotMm" value="0.1" min="0.03" max="2" step="0.01"></label>
+        <label class="check checkCell"><input type="checkbox" id="crystalShade" checked> Photo shading</label>
+      </div>
+      <div class="row wrap"><button class="btn" data-export="ply">Crystal point cloud (PLY)</button></div>
+    </details>
+    <details class="more" id="cncBox">
+      <summary>CNC G-code</summary>
+      <p class="hint">G-code for GRBL, Carbide Motion, UGS, Mach3 and LinuxCNC. Zero X and Y at the lower-left corner of the piece and Z on the top of the stock. Run the roughing pass first (flat end mill), then the finishing pass (ball nose). Check the toolpath in your sender before cutting.</p>
+      <div class="grid">
+        <label>Ball nose (mm) <input type="number" id="cncFinishTool" min="0.2" max="25" step="0.001"></label>
+        <label>Stepover (%) <input type="number" id="cncStepover" min="2" max="50" step="1"></label>
+        <label>End mill (mm) <input type="number" id="cncRoughTool" min="0.5" max="25" step="0.001"></label>
+        <label>Step down (mm) <input type="number" id="cncStepDown" min="0.1" max="20" step="0.1"></label>
+        <label>Leave for finish (mm) <input type="number" id="cncAllowance" min="0" max="3" step="0.1"></label>
+        <label>Feed (mm/min) <input type="number" id="cncFeed" min="50" max="20000" step="10"></label>
+        <label>Plunge (mm/min) <input type="number" id="cncPlunge" min="20" max="5000" step="10"></label>
+        <label>Spindle (rpm) <input type="number" id="cncRpm" min="0" max="60000" step="100"></label>
+        <label>Safe Z (mm) <input type="number" id="cncSafeZ" min="1" max="50" step="0.5"></label>
+      </div>
+      <div class="row wrap">
+        <button class="btn" data-export="rough">Roughing pass</button>
+        <button class="btn" data-export="finish">Finishing pass</button>
+      </div>
+      <p class="hint" id="cncInfo"></p>
+    </details>
+    <div class="row wrap">
+      <button class="btn" id="saveProjectBtn">Save project</button>
+    </div>
     <h3>Test card</h3>
     <p class="hint">Before a real piece, run the test card on scrap of the same material. It has ten depth steps, a smooth ramp, fine rings and thin lines, so you can see how deep each gray carves and how much detail your machine holds. It uses the size and export above.</p>
     <button class="btn" id="testCardBtn">Download test card</button>
@@ -137,8 +245,11 @@
     <button class="btn" id="menuHelp">Help</button>
     <button class="btn" id="menuReport">Report a problem</button>
     <button class="btn" id="menuShare">Share app</button>
+    <button class="btn" id="menuProjects">My projects</button>
   </div>
   <p class="hint" id="shareNote" hidden></p>
+  <h3>Language</h3>
+  <select id="langSel" aria-label="Language" data-notr></select>
   <h3>Theme</h3>
   <div id="themes"></div>
   <h3>Controls position</h3>
@@ -153,13 +264,14 @@
   <div class="about">
     <p>Photo3D turns a photo into a 3D relief for laser engravers, CNC routers and 3D printers.</p>
     <p id="aboutVer" class="hint"></p>
-    <p><b>Privacy.</b> Your photos never leave this device. The app goes online only to download the depth model and 3D viewer the first time, and to send a report (and a screenshot, if you add one) when you tap Send. Buy me a coffee opens a Square payment page in a new tab; the app sends nothing, and its reminder counts stay on this device.</p>
+    <p><b>Privacy.</b> Your photos never leave this device. The app goes online only to download the depth model, the 3D viewer and the face finder the first time, and to send a report (and a screenshot, if you add one) when you tap Send. Buy me a coffee opens a Square payment page in a new tab; the app sends nothing, and its reminder counts stay on this device.</p>
     <p><b>Credits.</b></p>
     <ul>
       <li>Depth Anything V2 Small, by the University of Hong Kong and TikTok (Apache 2.0)</li>
       <li>Transformers.js, by Hugging Face (Apache 2.0)</li>
       <li>ONNX Runtime Web, by Microsoft (MIT)</li>
       <li>three.js, by the three.js authors (MIT)</li>
+      <li>MediaPipe Face Landmarker, by Google (Apache 2.0), for Smooth skin</li>
     </ul>
     <div class="donateOnly">
       <p><b>Support Photo3D.</b> Photo3D is free, with no ads. If it helps you, you can buy me a coffee.</p>
@@ -170,10 +282,26 @@
   <div class="row"><button class="btn" id="closeMenu">Close</button></div>
 </dialog>
 
+<dialog id="projects" aria-label="My projects">
+  <h2 tabindex="-1" autofocus>My projects</h2>
+  <p class="hint">Projects are saved on this device only: the photo, the depth, every setting and touch-up.</p>
+  <div id="saveRow">
+    <label class="field">Name <input type="text" id="projectName" maxlength="60"></label>
+    <div class="row wrap">
+      <button class="btn primary" id="projectSave">Save</button>
+      <button class="btn" id="projectSaveNew" hidden>Save as new</button>
+    </div>
+  </div>
+  <p class="hint" id="projectStatus" aria-live="polite"></p>
+  <ul id="projectList" class="projectList"></ul>
+  <p class="hint" id="projectNone" hidden>No saved projects yet.</p>
+  <div class="row"><button class="btn" id="closeProjects">Close</button></div>
+</dialog>
+
 <dialog id="help" aria-label="Help">
   <h2 tabindex="-1" autofocus>Help</h2>
   <input type="search" placeholder="Search help" aria-label="Search help">
-  <div class="helpTopics"></div>
+  <div class="helpTopics" data-notr></div>
   <p class="hint helpNone" hidden>Nothing found. Try other words, or Report a problem below.</p>
   <div class="row wrap">
     <button class="btn" id="helpReport">Report a problem</button>

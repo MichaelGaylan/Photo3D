@@ -1,14 +1,23 @@
-Copyright (c) 2026 VYBEON. All rights reserved.
+Copyright © 2026 Gaelstone. All rights reserved.
 
-This software and its source code are proprietary and confidential.
-No part of this application may be copied, reproduced, modified,
-distributed, or used, in whole or in part, without the express written
-permission of the copyright holder.
+This software is proprietary. It includes the Photo3D app (index.html, css/,
+js/, icons/, sw.js, manifest.webmanifest), the tools (tools/), and the guides
+and documents made from them (USER-GUIDE.md, docs/).
 
-Third-party components loaded at run time are licensed under their own
-terms, all of which allow commercial use:
-- transformers.js (Apache-2.0)
+No license is granted. Nobody may copy, change, share, publish, sell, rent,
+sublicense, reverse engineer or make other works from this software, in whole
+or in part, without Gaelstone's written permission.
+
+People may use the published app at its public address as offered. Using it
+does not transfer any ownership of the software. The photos people put in and
+the relief files they make belong to them; this notice does not claim them.
+
+Third-party parts keep their own licenses, all of which allow commercial use:
+- Transformers.js (Apache-2.0)
 - ONNX Runtime Web (MIT)
 - three.js (MIT)
 - Depth Anything V2 Small, the on-device depth model (Apache-2.0)
+- MediaPipe Face Landmarker (Apache-2.0)
 No fonts or images from third parties are included.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.

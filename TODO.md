@@ -14,6 +14,8 @@ Standing rule (Gaylan, 2026-11-28): only free services, and only models, librari
 - [ ] P3D-018 · AI background cut-out (part of P3D-006) · UI · M · added 2026-11-28 — on hold 2026-11-28 (Gaylan). RMBG-2.0 is ruled out (non-commercial license). If picked up later, use a commercial-use model: BiRefNet (MIT, large download) or MODNet / U2-Net-p (Apache 2.0, small, rougher). The depth-based Remove background slider and Crop cover most cases meanwhile
 
 ## 🟣 Done
+### 0.9.1 · build 2026.12.13-1
+- [x] P3D-040 · Copyright now reads "Software © 2026 Gaelstone. All rights reserved." in About (all 5 languages); LICENSE rewritten as a Gaelstone proprietary license modeled on restaurant-app's (Gaylan, 2026-12-13). Photo3D has no admin, staff, property or tenant pages · Docs · S
 ### 0.9.0 · build 2026.12.09-1
 - [x] P3D-033 · Dithered 8-bit PNG (Floyd–Steinberg, on by default, Smooth 8-bit checkbox), 16-bit TIFF and color print PNG with print size; 3MF (zip, millimeters) and OBJ besides STL · Data · S
 - [x] P3D-030 · Touch-up brushes (Raise, Lower, Smooth, Restore, size, strength, stroke undo), plus Undo/Redo for every slider, style, touch-up, shape, frame and text change · UI · L

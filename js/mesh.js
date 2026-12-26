@@ -273,3 +273,24 @@ export async function zip(files, type = 'application/zip') {
   e.setUint32(12, size, true); e.setUint32(16, off, true);
   return new Blob([...parts, ...central, end], { type });
 }
+
+// The matching reader: Map of name -> bytes. Checks every file, so damage is noticed.
+export async function unzip(bytes) {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), out = new Map();
+  let e = bytes.length - 22;
+  while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('not a zip file');
+  let o = dv.getUint32(e + 16, true);
+  for (let n = dv.getUint16(e + 10, true); n > 0; n--) {
+    if (dv.getUint32(o, true) !== 0x02014b50) throw new Error('damaged zip file');
+    const method = dv.getUint16(o + 10, true), crc = dv.getUint32(o + 16, true), len = dv.getUint32(o + 20, true);
+    const nl = dv.getUint16(o + 28, true), xl = dv.getUint16(o + 30, true), cl = dv.getUint16(o + 32, true), at = dv.getUint32(o + 42, true);
+    const name = new TextDecoder().decode(bytes.subarray(o + 46, o + 46 + nl));
+    const from = at + 30 + dv.getUint16(at + 26, true) + dv.getUint16(at + 28, true), comp = bytes.subarray(from, from + len);
+    const data = method === 0 ? comp.slice() : new Uint8Array(await new Response(new Blob([comp]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    if (crc32(data) !== crc) throw new Error('damaged file: ' + name);
+    out.set(name, data);
+    o += 46 + nl + xl + cl;
+  }
+  return out;
+}

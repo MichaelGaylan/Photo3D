@@ -1,7 +1,7 @@
 <!-- Made by tools/make-user-guide-md.mjs from js/help-text.js. Edit that file, not this one. -->
 # Photo3D user guide
 
-Version 0.9.1.
+Version 0.10.0.
 
 ## Getting started
 
@@ -143,7 +143,7 @@ Then download:
 
 All the image files carry their print size, so they open at the right size in LightBurn and CNC software. Big 3D files take a few seconds; "Making the file…" shows meanwhile.
 
-**Save project** keeps everything for later (see My projects).
+**Save project** saves your work as one project file, or updates it if it already has one (see My projects).
 
 ## Lithophane extras
 
@@ -187,12 +187,17 @@ It uses the size and export set above. Change your power, speed or passes until 
 
 ## My projects
 
-A project keeps the photo, its depth, the faces found, every slider, touch-up, shape, frame and text setting, and the size, so you can come back to a piece later or make it again in another size.
+A project is one file with everything in it: the photo, its depth, the faces found, every slider, touch-up, shape, frame and text setting, and the size. Its name ends in **.photo3d**. Come back to a piece later, or make it again in another size.
 
-- **Save project** (in 4 · Size and export) or **My projects** (in 1 · Photo and in the menu) opens My projects. Type a **Name** and tap **Save**. Saving again updates the same project; **Save as new** keeps the old one and makes a copy.
-- Tap **Open** on a project to carry on where you left off. **Delete** asks once more (**Delete?**) before it removes it.
+- **Computer (Windows, Mac, Linux or Chromebook) with Chrome or Edge**: install Photo3D once (**Install Photo3D** in the menu, or see Install the app). After that, double-click a project file and Photo3D opens with that work loaded. The first time, the browser may ask if Photo3D may open these files: choose **Allow**.
+- **Save project** (in 4 · Size and export) or **Ctrl+S** (**Cmd+S** on a Mac) saves. The first time you choose the folder and the name; after that, Save updates that same file and never makes another copy. The browser may ask once if Photo3D may save changes to the file: say yes.
+- **My projects** (in 1 · Photo and in the menu) lists your recent project files. **Open** carries on where you left off, **Open a project file** finds one that is not in the list, and **Save as a new file** makes a separate copy on purpose. **Remove from list** only takes a file off the list; the file itself stays where it is.
+- **Android with Chrome**: double-click does not exist there. Use **Open a project file** in My projects. Save updates the same file.
+- **iPhone, iPad, Safari and Firefox**: these can't open a project by tapping the file, and can't update a file in place. **Save** keeps the project inside the app. **Save as a file** makes the project file: on iPhone and iPad choose **Save to Files**, and pick the same folder and name to replace the older one. **Open a project file** opens one.
 
-Projects are saved on this device and in this browser only. They are not sent anywhere, and clearing the app's data removes them.
+Projects you saved before version 0.10.0 are still in My projects, marked **Inside the app, not a file yet**. Open one and tap **Save project** to turn it into a file. **Delete** on one of these asks once more (**Delete?**) before it removes it for good.
+
+Project files are yours: back them up, move them or send them like any other file. Nothing is uploaded. Clearing the app's data empties the list and removes projects still kept inside the app, but never your files.
 
 ## Menu: share, themes, controls position, What's new
 
@@ -201,6 +206,7 @@ Tap **☰** at the top right for the menu.
 - **Buy me a coffee**, at the top, opens a page where you can tip the developer (see Buy me a coffee).
 - **Share app** sends a link to Photo3D by message, email or any app on your device. Where sharing isn't available (some computers), it copies the link so you can paste it.
 - **My projects** opens your saved projects.
+- **Install Photo3D** shows in the menu on a computer or Android phone when the browser can install the app. It puts Photo3D on the device with its own icon.
 - **Language** switches the app between English, Español, Français, Deutsch and Português. The first time, Photo3D picks your device's language if it has it.
 - **Theme** changes the app's colors.
 - **Controls position** puts the controls to the left, right or below the picture on a tablet or computer. The ◧ ⬓ ◨ buttons at the top do the same. On a phone held upright the controls always sit below the picture.

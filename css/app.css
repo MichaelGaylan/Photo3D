@@ -218,3 +218,6 @@ details.more .grid { margin-bottom: 4px; }
 .projectList small { color: var(--muted); }
 .projectList .row { margin: 0; gap: 6px; }
 #langSel { margin-bottom: 4px; }
+.projectList small { display: block; }
+.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; width: max-content; max-width: min(92vw, 520px); padding: 11px 16px; border-radius: 14px; background: var(--field); color: var(--text); border: 1px solid var(--line); box-shadow: 0 8px 28px rgb(0 0 0 / .4); backdrop-filter: blur(16px); font-size: 15px; }
+@media (max-width: 520px) { .projectList li { grid-template-columns: 64px 1fr; } .projectList .row { grid-column: 1 / -1; } }

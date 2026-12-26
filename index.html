@@ -246,6 +246,7 @@
     <button class="btn" id="menuReport">Report a problem</button>
     <button class="btn" id="menuShare">Share app</button>
     <button class="btn" id="menuProjects">My projects</button>
+    <span id="menuInstall" hidden><button class="btn" id="menuInstallBtn">Install Photo3D</button></span>
   </div>
   <p class="hint" id="shareNote" hidden></p>
   <h3>Language</h3>
@@ -284,17 +285,24 @@
 
 <dialog id="projects" aria-label="My projects">
   <h2 tabindex="-1" autofocus>My projects</h2>
-  <p class="hint">Projects are saved on this device only: the photo, the depth, every setting and touch-up.</p>
+  <p class="hint" id="projectsHint"></p>
   <div id="saveRow">
-    <label class="field">Name <input type="text" id="projectName" maxlength="60"></label>
+    <label class="field" id="nameField">Name <input type="text" id="projectName" maxlength="60"></label>
     <div class="row wrap">
       <button class="btn primary" id="projectSave">Save</button>
       <button class="btn" id="projectSaveNew" hidden>Save as new</button>
+      <button class="btn" id="projectSaveFile">Save as a file</button>
     </div>
   </div>
   <p class="hint" id="projectStatus" aria-live="polite"></p>
+  <div class="row"><button class="btn" id="projectOpenFile">Open a project file</button></div>
+  <input type="file" id="projectIn" hidden aria-label="Open a project file">
   <ul id="projectList" class="projectList"></ul>
   <p class="hint" id="projectNone" hidden>No saved projects yet.</p>
+  <div id="projectInstall" hidden>
+    <p class="hint">Install Photo3D on this computer and your project files open with a double-click.</p>
+    <div class="row"><button class="btn" id="projectInstallBtn">Install Photo3D</button></div>
+  </div>
   <div class="row"><button class="btn" id="closeProjects">Close</button></div>
 </dialog>
 
@@ -357,5 +365,6 @@
 </div>
 
 <script type="module" src="js/app.js"></script>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>

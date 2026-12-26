@@ -8,7 +8,8 @@ import { applyFinish, outlineSvg, FINISH_DEFAULTS } from './finish.js';
 import { findFaces } from './face.js';
 import { crystalPly, crystalSize } from './crystal.js';
 import { makeGcode, fmtTime, CNC_DEFAULTS } from './gcode.js';
-import { listProjects, getProject, putProject, deleteProject, idb } from './projects.js';
+import { listProjects, getProject, putProject, deleteProject, findByHandle, idb } from './projects.js';
+import { HAS_FS, projectBlob, readProject, pickSave, pickOpen, writeHandle, baseName, fileName } from './projectfile.js';
 import { applyTheme, themeGrid } from './theme.js';
 import { cleanupPhoto } from './cleanup.js';
 import { open3D, update3D, close3D, is3DOpen } from './view3d.js';
@@ -32,7 +33,7 @@ const MAX_SHAPED = IS_IOS ? 300 : 400; // longest side of the grid for shaped or
 const MAX_UNDO = IS_IOS ? 3 : 6; // photo edits kept for Undo (each is a full photo)
 const MAX_3D = IS_IOS ? 160 : 256; // longest side of the rotatable 3D mesh (iPhone: less memory)
 
-const state = { photo: null, undos: [], depth: null, view: 'photo', opts: { ...DEFAULTS }, finish: freshFinish(), face: null, name: 'relief', projectId: null };
+const state = { photo: null, undos: [], depth: null, view: 'photo', opts: { ...DEFAULTS }, finish: freshFinish(), face: null, name: 'relief', projectId: null, projectName: null, handle: null };
 function freshFinish() { return { ...FINISH_DEFAULTS, edits: [], shape: 'flat', arcDeg: 120 }; }
 
 // ---------- Crash guard ----------
@@ -49,6 +50,14 @@ if (crashedOn) {
   localStorage.setItem(AVOID, JSON.stringify(avoidList));
 }
 avoidDevices(avoidList);
+
+// This window was opened by double-clicking a project file (?open=file, set in the
+// manifest), or was reloaded with one open: that file is shown, not the last photo.
+const OPENFILE = 'p3d.openFile';
+const launchedWithFile = new URLSearchParams(location.search).get('open') === 'file';
+const reopenId = launchedWithFile ? null : sessionStorage.getItem(OPENFILE);
+const fileBoot = launchedWithFile || !!reopenId;
+if (launchedWithFile) history.replaceState(null, '', location.pathname);
 
 // Last photo kept on the device (IndexedDB) so a page reload doesn't lose it.
 async function kv(key, value) {
@@ -91,15 +100,22 @@ for (const inp of [$('camIn'), $('fileIn')]) inp.addEventListener('change', asyn
 });
 
 function savePhoto() {
+  if (state.handle) return; // the project file is the safe copy; other windows use this store too
   kv('session', null).catch(() => {});
   const name = state.name;
   state.photo.toBlob((b) => kv('photo', { blob: b, name }).catch(() => {}), 'image/jpeg', 0.92);
 }
 
-async function loadPhoto(f, name, save) {
-  dropStack();
+// Different work from here on: Save must not touch the project that was open before.
+function newWork(name) {
   state.name = name; state.projectId = null; state.projectName = null;
+  setHandle(null);
+}
+
+async function loadPhoto(f, name, save) {
   const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' });
+  dropStack();
+  newWork(name);
   const s = Math.min(1, MAX_PHOTO / Math.max(bmp.width, bmp.height));
   const c = document.createElement('canvas');
   c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
@@ -151,7 +167,7 @@ async function loadStack(fs) {
   const dirs = al.lums.map((a, i) => guessDirection(a, mlum, w, h) || defaultDirection(i, al.lums.length));
   const thumbs = cvs.map((c) => { const t = document.createElement('canvas'), k = 160 / Math.max(w, h); t.width = Math.round(w * k); t.height = Math.round(h * k); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height); freeCanvas(c); return t.toDataURL('image/jpeg', 0.8); });
 
-  state.name = (fs[0].name || 'relief').replace(/\.[^.]+$/, '').replace(/[^\w-]+/g, '_') + '_stack';
+  newWork((fs[0].name || 'relief').replace(/\.[^.]+$/, '').replace(/[^\w-]+/g, '_') + '_stack');
   if (cropping) endCrop();
   clearUndos();
   state.photo = mean;
@@ -303,7 +319,7 @@ function depthReady() {
   setView(state.view === 'photo' ? 'shaded' : state.view); updateSize(); showFinish(); resetHistory();
   if (state.finish.skin > 0) needFaces();
 }
-if (!crashedOn) {
+if (!crashedOn && !fileBoot) {
   Promise.all([kv('photo'), kv('session')]).then(async ([saved, sess]) => {
     if (!saved || !saved.blob || !sess || !sess.depth || Date.now() - sess.t > 30 * 60 * 1000) return;
     await loadPhoto(saved.blob, saved.name, false);
@@ -314,9 +330,9 @@ if (!crashedOn) {
 }
 
 if (crashedOn) {
-  kv('photo').then(async (saved) => {
+  (fileBoot ? Promise.resolve(null) : kv('photo')).then(async (saved) => {
     if (saved && saved.blob) await loadPhoto(saved.blob, saved.name, false);
-    setStatus(crashedOn === 'webgpu'
+    if (!fileBoot) setStatus(crashedOn === 'webgpu'
       ? 'AI depth closed the page last time. Your photo is back. Tap Make relief to try the lighter AI mode.'
       : 'AI depth needs more memory than this browser allows, so Quick is selected. Your photo is back.');
     if (crashedOn !== 'webgpu') { document.querySelector('input[value=quick]').checked = true; modeChanged(); }
@@ -371,7 +387,7 @@ $('runBtn').addEventListener('click', async () => {
       setStyle('classic', false); // the stack already has true fine detail; Sculpted would soften it
     } else state.depth = await estimateDepth(state.photo, mode, onProgress, tiled);
     state.depthLabel = mode === 'stack' ? 'Lighting stack' : mode === 'ai' ? 'AI on ' + (depthDevice() === 'webgpu' ? 'GPU' : 'CPU') + (tiled ? ', extra detail' : '') : 'Quick';
-    kv('session', { depth: state.depth, t: Date.now() }).catch(() => {});
+    if (!state.handle) kv('session', { depth: state.depth, t: Date.now() }).catch(() => {});
     const secs = ((performance.now() - t0) / 1000).toFixed(1);
     if (mode === 'stack') setStatus('Lighting stack done in ' + secs + ' s. Relief style set to Classic, which keeps its fine detail best.');
     else setStatus((mode === 'ai' ? 'AI depth' + (tiled ? ' with extra detail' : '') + ' done on ' + (depthDevice() === 'webgpu' ? 'GPU' : 'CPU') : 'Quick depth done') + ' in ' + secs + ' s.');
@@ -766,30 +782,72 @@ $('testCardBtn').addEventListener('click', async () => {
   finally { $('testCardBtn').disabled = false; }
 });
 
-// ---------- My projects (P3D-034) ----------
-// Saved on this device (IndexedDB): photo, depth, faces, every setting and touch-up.
+// ---------- My projects (P3D-034, P3D-041) ----------
+// Each project is one .photo3d file: photo, depth, faces, every setting and touch-up.
+// Where the browser can write files (Chrome, Edge), Save goes back to the same file and
+// the list only links to it. Elsewhere (iPhone, iPad, Safari, Firefox) Save keeps the
+// project inside the app, and Save as a file hands a copy out.
+const SIZE_IDS = ['widthMm', 'reliefMm', 'baseMm', 'pxPerMm'];
+const sizeNow = () => ({ profile: $('profile').value, ...Object.fromEntries(SIZE_IDS.map((k) => [k, $(k).value])) });
+// The JPEG a photo was opened from or saved as, so saving again never recompresses it.
+const photoBlobs = new WeakMap();
 async function projectRecord(name) {
-  const photo = await new Promise((r) => state.photo.toBlob(r, 'image/jpeg', 0.92));
-  const t = document.createElement('canvas'), k = 160 / Math.max(state.photo.width, state.photo.height);
-  t.width = Math.max(2, Math.round(state.photo.width * k)); t.height = Math.max(2, Math.round(state.photo.height * k));
-  const src = state.depth && state.view !== 'rotate' && !$('preview').hidden ? $('preview') : state.photo;
+  const cv = state.photo;
+  let photo = photoBlobs.get(cv);
+  const t = document.createElement('canvas'), k = 160 / Math.max(cv.width, cv.height);
+  t.width = Math.max(2, Math.round(cv.width * k)); t.height = Math.max(2, Math.round(cv.height * k));
+  const src = state.depth && state.view !== 'rotate' && !$('preview').hidden ? $('preview') : cv;
   t.getContext('2d').drawImage(src, 0, 0, t.width, t.height);
-  return {
-    id: state.projectId || 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    name, t: Date.now(), thumb: t.toDataURL('image/jpeg', 0.7), photo, photoName: state.name,
+  const rec = {
+    id: state.projectId || newId(),
+    name, t: Date.now(), thumb: t.toDataURL('image/jpeg', 0.7), photoName: state.name,
     depth: state.depth, depthLabel: state.depthLabel || '', face: state.face,
-    opts: state.opts, finish: state.finish,
-    size: { profile: $('profile').value, widthMm: $('widthMm').value, reliefMm: $('reliefMm').value, baseMm: $('baseMm').value, pxPerMm: $('pxPerMm').value },
+    opts: structuredClone(state.opts), finish: structuredClone(state.finish), size: sizeNow(),
   };
+  if (!photo) { photo = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.92)); photoBlobs.set(cv, photo); }
+  return { ...rec, photo };
 }
-async function openProjects() {
+const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+// What Save would write now, to tell whether the open file has unsaved changes.
+let savedMark = null;
+const mark = () => ({ s: snap() + JSON.stringify(sizeNow()), photo: state.photo, depth: state.depth });
+const unsaved = () => { if (!state.handle || !savedMark) return false; const m = mark(); return m.s !== savedMark.s || m.photo !== savedMark.photo || m.depth !== savedMark.depth; };
+window.addEventListener('beforeunload', (e) => { if (unsaved()) { e.preventDefault(); e.returnValue = ''; } });
+
+// The file Save writes to (null: none yet), and when it was last written.
+function setHandle(h, file) {
+  state.handle = h || null; state.fileTime = file ? file.lastModified : 0; savedMark = h ? mark() : null;
+  document.title = h ? state.projectName + ' · ' + APP_NAME : APP_NAME;
+  if (h) sessionStorage.setItem(OPENFILE, state.projectId); else sessionStorage.removeItem(OPENFILE);
+}
+
+// A short message that shows on any screen, and in My projects when that is open.
+let toastTimer = 0;
+function toast(text, long) {
+  $('projectStatus').textContent = text;
+  if ($('projects').open) return;
+  $('toast').textContent = text; $('toast').hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, long ? 12000 : 4000);
+}
+const why = (err) => (err && err.message) || String(err);
+
+async function openProjects(note) {
   $('saveRow').hidden = !state.photo;
+  $('nameField').hidden = HAS_FS;
   $('projectName').value = state.projectName || state.name;
-  $('projectSaveNew').hidden = !state.projectId;
-  $('projectStatus').textContent = '';
+  $('projectsHint').textContent = HAS_FS
+    ? 'Each project is one file with everything in it: the photo, the depth, every setting and touch-up. Save updates that same file.'
+    : 'Save keeps the project inside this app. Save as a file puts everything in one file you can keep, move or open on another device.';
+  $('projectSaveNew').textContent = HAS_FS ? 'Save as a new file' : 'Save as new';
+  $('projectSaveFile').hidden = HAS_FS;
+  $('projectStatus').textContent = typeof note === 'string' ? note : '';
+  showSaveButtons();
+  $('toast').hidden = true;
   await fillProjects();
   if (!$('projects').open) $('projects').showModal();
 }
+function showSaveButtons() { $('projectSaveNew').hidden = HAS_FS ? !state.handle : !state.projectId; }
 async function fillProjects() {
   let list = [];
   try { list = await listProjects(); } catch (err) { console.error(err); }
@@ -801,61 +859,208 @@ async function fillProjects() {
     const b = document.createElement('b'); b.textContent = p.name; b.dataset.notr = '';
     const sm = document.createElement('small'); sm.textContent = new Date(p.t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) + (p.id === state.projectId ? ' · open now' : '');
     txt.append(b, sm); row.className = 'row';
+    if (HAS_FS) { const kind = document.createElement('small'); kind.className = 'kind'; kind.textContent = p.handle ? 'File' : 'Inside the app, not a file yet'; txt.append(kind); }
     const open = document.createElement('button'); open.className = 'btn small primary'; open.textContent = 'Open';
-    open.addEventListener('click', () => openProject(p.id));
-    const del = document.createElement('button'); del.className = 'btn small'; del.textContent = 'Delete';
+    open.addEventListener('click', () => { if (mayLeave(open)) openProject(p); });
+    // A file is only taken off the list, never deleted. A project inside the app is deleted.
+    const del = document.createElement('button'), word = p.handle ? 'Remove from list' : 'Delete'; del.className = 'btn small'; del.textContent = word;
     del.addEventListener('click', async () => {
-      if (!del.dataset.sure) { del.dataset.sure = '1'; del.textContent = 'Delete?'; setTimeout(() => { delete del.dataset.sure; del.textContent = 'Delete'; }, 4000); return; }
+      if (!p.handle && !del.dataset.sure) { del.dataset.sure = '1'; del.textContent = 'Delete?'; setTimeout(() => { delete del.dataset.sure; del.textContent = word; }, 4000); return; }
       await deleteProject(p.id);
-      if (state.projectId === p.id) state.projectId = null;
-      $('projectSaveNew').hidden = !state.projectId;
+      if (state.projectId === p.id && !state.handle) state.projectId = null;
+      showSaveButtons();
       fillProjects();
     });
     row.append(open, del); li.append(img, txt, row); ul.append(li);
   }
 }
+// Opening another project over unsaved changes takes a second tap.
+function mayLeave(btn) {
+  if (!unsaved() || btn.dataset.sure) return true;
+  btn.dataset.sure = '1'; setTimeout(() => { delete btn.dataset.sure; }, 8000);
+  toast('“' + state.projectName + '” has changes you haven\'t saved. Tap Save first, or tap the same button again to leave them.');
+  return false;
+}
+
+let saving = false;
 async function saveProject(asNew) {
-  if (!state.photo) return;
+  if (!state.photo || saving) return;
+  saving = true; $('projectSave').disabled = $('saveProjectBtn').disabled = true;
+  try {
+    if (HAS_FS) await saveToFile(asNew); else await saveInApp(asNew);
+  } finally { saving = false; $('projectSave').disabled = $('saveProjectBtn').disabled = false; }
+  showSaveButtons();
+  if ($('projects').open) fillProjects();
+}
+async function saveInApp(asNew) {
   if (asNew) state.projectId = null;
-  const name = ($('projectName').value || state.name).trim().slice(0, 60) || 'Relief';
-  $('projectSave').disabled = true;
+  const name = ($('projectName').value || state.name).trim().slice(0, 60) || 'Relief', photo = state.photo;
   try {
     const rec = await projectRecord(name);
     await putProject(rec);
-    state.projectId = rec.id; state.projectName = name;
-    $('projectStatus').textContent = 'Saved “' + name + '” on this device.';
-    $('projectSaveNew').hidden = false;
-    fillProjects();
+    if (state.photo === photo) { state.projectId = rec.id; state.projectName = name; }
+    toast('Saved “' + name + '” on this device.');
   } catch (err) {
     console.error(err);
-    $('projectStatus').textContent = 'Could not save (' + (err && err.message || err) + '). The device may be out of space for this app; delete an old project and try again.';
-  } finally { $('projectSave').disabled = false; }
+    toast('Could not save (' + why(err) + '). The device may be out of space for this app; delete an old project and try again.', true);
+  }
 }
-async function openProject(id) {
-  const p = await getProject(id).catch(() => null);
-  if (!p) { $('projectStatus').textContent = 'That project could not be opened.'; return; }
-  $('projects').close();
-  await loadPhoto(p.photo, p.photoName || 'relief', true);
-  state.projectId = p.id; state.projectName = p.name;
+let overwriteOk = 0;
+async function saveToFile(asNew) {
+  // The pickers and the permission question need the click that got us here, so they come first.
+  let handle = asNew ? null : state.handle;
+  const photo = state.photo;
+  try {
+    if (!handle) {
+      try { handle = await pickSave(state.projectName || state.name); }
+      catch (err) { console.error(err); await sendFile(); return; } // no picker here after all: hand the file out
+      if (!handle) return;
+    } else {
+      if (await handle.requestPermission({ mode: 'readwrite' }) !== 'granted') { toast('Not saved: the browser needs your OK to change the file. Tap Save again and choose Save changes.', true); return; }
+      const f = await handle.getFile().catch(() => null);
+      if (f && f.lastModified !== state.fileTime && Date.now() - overwriteOk > 15000) {
+        overwriteOk = Date.now();
+        toast('This file was changed somewhere else since you opened it. Tap Save again to replace it with this one.', true);
+        return;
+      }
+    }
+    if (state.photo !== photo) return;
+    const name = baseName(handle.name), known = handle === state.handle ? null : await findByHandle(handle);
+    const rec = await projectRecord(name), now = mark();
+    if (handle !== state.handle) rec.id = known ? known.id : asNew || !state.projectId ? newId() : state.projectId;
+    const file = await writeHandle(handle, await projectBlob(rec));
+    // The first save of a project kept inside the app turns its entry into a link to the
+    // file, so there is one copy, not two. Only once the file reads back properly.
+    const old = await getProject(rec.id).catch(() => null);
+    if (old && old.photo) await readProject(file);
+    await putProject({ id: rec.id, name, t: rec.t, thumb: rec.thumb, handle }).catch((err) => console.error(err));
+    if (state.photo === photo) {
+      const first = !state.handle;
+      state.projectId = rec.id; state.projectName = name;
+      setHandle(handle, file); savedMark = now;
+      if (first) kv('session', null).catch(() => {}); // a new window should not bring it back as separate work
+    }
+    overwriteOk = 0;
+    toast('Saved to ' + handle.name + '.');
+  } catch (err) {
+    console.error(err);
+    toast(err && err.name === 'NotFoundError'
+      ? 'The file was moved or deleted. Use Save as a new file in My projects to keep your work.'
+      : 'Could not save the file (' + why(err) + '). Your work is still open here. Try Save as a new file in My projects.', true);
+  }
+}
+// Hands the project out as a file: the share sheet on iPhone and iPad (Save to Files), else a download.
+async function sendFile() {
+  if (!state.photo) return;
+  try {
+    const name = ($('projectName').value || state.projectName || state.name).trim().slice(0, 60) || 'Relief';
+    const blob = await projectBlob(await projectRecord(name)), fn = fileName(name);
+    const f = new File([blob], fn, { type: blob.type });
+    if (IS_IOS && navigator.canShare && navigator.canShare({ files: [f] })) {
+      try { await navigator.share({ files: [f] }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
+    }
+    download(blob, fn);
+    toast('Saved ' + fn + ' to your downloads.');
+  } catch (err) { console.error(err); toast('Could not make the file (' + why(err) + ').', true); }
+}
+
+// Puts a project record on the screen. keep: also remember it as the last photo.
+async function showProject(p, keep) {
+  await loadPhoto(p.photo, p.photoName || 'relief', keep);
+  photoBlobs.set(state.photo, p.photo);
   state.opts = { ...DEFAULTS, ...p.opts }; state.finish = { ...freshFinish(), ...p.finish };
   showOpts();
   if (p.size) {
     applyProfile(p.size.profile, false);
-    for (const k of ['widthMm', 'reliefMm', 'baseMm', 'pxPerMm']) if (p.size[k] != null) $(k).value = p.size[k];
+    for (const k of SIZE_IDS) if (p.size[k] != null) $(k).value = p.size[k];
   }
   showFinish();
   if (p.depth) {
     state.depth = p.depth; state.depthLabel = p.depthLabel; state.face = p.face || null;
-    kv('session', { depth: state.depth, t: Date.now() }).catch(() => {});
+    if (keep) kv('session', { depth: state.depth, t: Date.now() }).catch(() => {});
     depthReady();
   }
   setStatus('Opened “' + p.name + '”.' + (p.depth ? '' : ' Tap Make relief.'));
 }
+async function openProject(item) {
+  if (item.handle) return openHandle(item.handle, true);
+  const p = await getProject(item.id).catch(() => null);
+  if (!p || !p.photo) { toast('That project could not be opened.'); return; }
+  $('projects').close();
+  await showProject(p, true);
+  state.projectId = p.id; state.projectName = p.name;
+}
+// ask: the person just tapped, so the browser may ask them to allow the file.
+async function openHandle(handle, ask) {
+  try {
+    if (ask && await handle.requestPermission({ mode: 'read' }) !== 'granted') { toast('Not opened: the browser needs your OK to read the file. Tap Open again and choose Allow.', true); return; }
+    await openFile(await handle.getFile(), handle);
+  } catch (err) { openFailed(err); }
+}
+function openFailed(err) {
+  console.error(err);
+  toast(err && err.name === 'NotFoundError' ? 'The file was moved or deleted. Find it on your device and open it from there.'
+    : err && err.code === 'newer' ? 'This file was made by a newer Photo3D. Update Photo3D (menu ☰), then open it again.'
+    : err && err.code === 'bad' ? 'This is not a Photo3D project, or the file is damaged.'
+    : 'That project could not be opened.', true);
+}
+async function openFile(file, handle) {
+  const p = await readProject(file), name = baseName(file.name);
+  if ($('projects').open) $('projects').close();
+  await showProject({ ...p, name }, !handle);
+  state.projectName = name;
+  if (!handle) return;
+  const known = await findByHandle(handle).catch(() => null);
+  state.projectId = known ? known.id : newId();
+  setHandle(handle, file);
+  putProject({ id: state.projectId, name, t: Date.now(), thumb: p.thumb, handle }).catch((err) => console.error(err));
+}
 $('projectsBtn').addEventListener('click', openProjects);
-$('saveProjectBtn').addEventListener('click', openProjects);
+$('saveProjectBtn').addEventListener('click', () => (HAS_FS ? saveProject(false) : openProjects()));
 $('projectSave').addEventListener('click', () => saveProject(false));
 $('projectSaveNew').addEventListener('click', () => saveProject(true));
+$('projectSaveFile').addEventListener('click', sendFile);
 $('closeProjects').addEventListener('click', () => $('projects').close());
+$('projectOpenFile').addEventListener('click', async () => {
+  if (!HAS_FS) { $('projectIn').click(); return; }
+  if (!mayLeave($('projectOpenFile'))) return;
+  try { const h = await pickOpen(); if (h) await openHandle(h, false); }
+  catch (err) { console.error(err); $('projectIn').click(); }
+});
+$('projectIn').addEventListener('change', (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (f) openFile(f, null).catch(openFailed);
+});
+// Ctrl+S or Cmd+S saves from anywhere.
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 's') return;
+  e.preventDefault();
+  if (!state.photo || e.repeat) return;
+  if (HAS_FS) saveProject(false); else openProjects();
+});
+
+// Install (P3D-041): puts Photo3D on the computer with its icon, and from then on
+// double-clicking a .photo3d file opens it here. Shown only where the browser offers it.
+let installAsk = null;
+function showInstall() { $('menuInstall').hidden = $('projectInstall').hidden = !installAsk; }
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installAsk = e; showInstall(); });
+window.addEventListener('appinstalled', () => { installAsk = null; showInstall(); });
+for (const id of ['menuInstallBtn', 'projectInstallBtn']) $(id).addEventListener('click', async () => {
+  const ask = installAsk; if (!ask) return;
+  installAsk = null; showInstall();
+  ask.prompt();
+});
+
+// A double-clicked file arrives here; each file gets its own window (manifest).
+if ('launchQueue' in window) launchQueue.setConsumer((params) => { if (params.files && params.files.length) openHandle(params.files[0], false); });
+// Reloaded (an update, a new language) with a file open: open it again.
+if (reopenId) {
+  getProject(reopenId).then(async (p) => {
+    if (!p || !p.handle) return;
+    if (await p.handle.queryPermission({ mode: 'read' }) === 'granted') await openHandle(p.handle, false);
+    else openProjects('Tap Open to carry on with “' + p.name + '”.');
+  }).catch((err) => console.error(err));
+}
 
 // ---------- Menu, What's new, Report a problem ----------
 $('ver').textContent = APP_NAME + ' ' + VERSION + ' · build ' + BUILD;

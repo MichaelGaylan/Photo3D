@@ -1,4 +1,4 @@
-import { APP_NAME, VERSION, BUILD, WHATS_NEW, APP_URL } from './config.js';
+import { APP_NAME, VERSION, BUILD, WHATS_NEW, APP_URL, MINIATURES } from './config.js';
 import { estimateDepth, depthDevice, avoidDevices, IS_IOS } from './depth.js';
 import { makeHeightmap, baseDepth, renderPreview, luminance, DEFAULTS } from './relief.js';
 import { alignStack, guessDirection, defaultDirection, photometricStereo, DIRS } from './stack.js';
@@ -708,6 +708,13 @@ for (const [k, id] of Object.entries(CNC_IDS)) $(id).addEventListener('input', (
 const tick = () => new Promise((r) => setTimeout(r, 30));
 function alertStatus(t) { $('sizeInfo').textContent = t; }
 
+// Inside Miniatures (P3D-042): the 8-bit picture goes straight to that page.
+const HOST = window.parent === window ? '' : (() => {
+  try { return (location.ancestorOrigins && location.ancestorOrigins[0]) || new URL(document.referrer).origin; } catch { return ''; }
+})();
+const inMiniatures = MINIATURES.test(HOST);
+$('sendBtn').hidden = !inMiniatures;
+
 for (const b of document.querySelectorAll('[data-export]')) b.addEventListener('click', () => exportFile(b.dataset.export, b));
 async function exportFile(kind, b) {
   if (!state.depth) return;
@@ -727,6 +734,10 @@ async function exportFile(kind, b) {
     const shapeTag = isFlat() ? '' : '_' + state.finish.shape;
     if (kind === 'png16') download(await png16(hm, w, h, w / widthMm), tag + '_16bit.png');
     else if (kind === 'png8') download(await png8(hm, w, h, w / widthMm, $('dither').checked, mask), tag + '_8bit.png');
+    else if (kind === 'send' && inMiniatures) {
+      window.parent.postMessage({ type: 'photo3d-relief', name: tag + '.png', file: await png8(hm, w, h, w / widthMm, $('dither').checked, mask) }, HOST);
+      return;
+    }
     else if (kind === 'tiff') download(tiff16(hm, w, h, w / widthMm), tag + '_16bit.tif');
     else if (MESH_KINDS.includes(kind)) {
       const m = reliefMesh(hm, w, h, meshOpts(mask));

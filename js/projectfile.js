@@ -11,8 +11,9 @@ export const EXT = '.photo3d', MIME = 'application/x-photo3d';
 const FORMAT = 1;
 
 // Chrome and Edge (computers and Android) can write back to the file that was opened.
-// Safari and Firefox can't, so there a file is opened and saved out by hand.
-export const HAS_FS = 'showSaveFilePicker' in window && 'showOpenFilePicker' in window;
+// Safari and Firefox can't, so there a file is opened and saved out by hand. The same goes
+// for Photo3D inside another app's page, where browsers refuse the save window.
+export const HAS_FS = window.parent === window && 'showSaveFilePicker' in window && 'showOpenFilePicker' in window;
 const TYPES = [{ description: 'Photo3D', accept: { [MIME]: [EXT] } }];
 
 export async function projectBlob(rec) {

@@ -1,7 +1,7 @@
 <!-- Made by tools/make-user-guide-md.mjs from js/help-text.js. Edit that file, not this one. -->
 # Photo3D user guide
 
-Version 0.10.0.
+Version 0.11.0.
 
 ## Getting started
 
@@ -144,6 +144,8 @@ Then download:
 All the image files carry their print size, so they open at the right size in LightBurn and CNC software. Big 3D files take a few seconds; "Making the file…" shows meanwhile.
 
 **Save project** saves your work as one project file, or updates it if it already has one (see My projects).
+
+**Send to Miniatures** shows only when Photo3D is open inside the Miniatures app. It puts the 8-bit picture straight on your design at the Width you set, with nothing to download. My projects there is a separate list from the one in Photo3D by itself.
 
 ## Lithophane extras
 

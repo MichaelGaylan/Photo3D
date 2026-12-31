@@ -14,6 +14,8 @@ Standing rule (Gaylan, 2026-11-28): only free services, and only models, librari
 - [ ] P3D-018 · AI background cut-out (part of P3D-006) · UI · M · added 2026-11-28 — on hold 2026-11-28 (Gaylan). RMBG-2.0 is ruled out (non-commercial license). If picked up later, use a commercial-use model: BiRefNet (MIT, large download) or MODNet / U2-Net-p (Apache 2.0, small, rougher). The depth-based Remove background slider and Crop cover most cases meanwhile
 
 ## 🟣 Done
+### 0.11.0 · build 2026.12.31-1
+- [x] P3D-042 · Send to Miniatures (Gaylan, 2026-12-31): when Photo3D is open inside the Miniatures app, a button under Size and export hands the 8-bit picture straight to it, only to Miniatures' own addresses (MINIATURES in js/config.js). Inside another page Save project uses Save as a file, because browsers refuse the save window there. Help in 5 languages, guide · UI · S
 ### 0.10.0 · build 2026.12.26-1
 - [x] P3D-041 · One file per piece of work (Gaylan, 2026-12-25): each project is a `.photo3d` file (js/projectfile.js; zip of project.json, photo.jpg, depth.f32, exact). Installed from Chrome or Edge on a computer, double-click opens it in its own window (manifest file_handlers + launchQueue); Save and Ctrl+S write back to the same file, with a warning when the file changed elsewhere or changes are unsaved. My projects links to files instead of keeping second copies; projects saved in the browser still open and become a file on their first save. Install Photo3D button. iPhone, iPad, Safari, Firefox: Open a project file / Save as a file (no double-click or save-back there). Also fixed: starting a lighting stack kept the previous project open, so Save would have overwritten it. Help, 5 languages, guide · Data · L
 ### 0.9.1 · build 2026.12.13-1

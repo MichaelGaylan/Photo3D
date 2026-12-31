@@ -1,11 +1,16 @@
 // Release: bump VERSION and BUILD, add a WHATS_NEW line, and bump CACHE in sw.js.
 export const APP_NAME = 'Photo3D';
-export const VERSION = '0.10.0';
-export const BUILD = '2026.12.26-1';
+export const VERSION = '0.11.0';
+export const BUILD = '2026.12.31-1';
 // The public address that Share app sends (P3D-027), also from a test copy of the app.
 export const APP_URL = 'https://michaelgaylan.github.io/Photo3D/';
 
+// Miniatures opens Photo3D inside its own page (P3D-042). Send to Miniatures shows only there,
+// and the picture goes only to these addresses: the app and its test copies.
+export const MINIATURES = /^https:\/\/([a-z0-9-]+\.)?walkplan-65g\.pages\.dev$/;
+
 export const WHATS_NEW = [
+  ['0.11.0', 'When you open Photo3D inside Miniatures, a Send to Miniatures button under Size and export puts the picture straight on your design at its size, with nothing to download. Saving your project there works too.'],
   ['0.10.0', 'Each project is now one file with everything in it. On a computer with Photo3D installed from Chrome or Edge, double-click the file and it opens where you left off, and Save updates that same file. On iPhone and iPad, use Open a project file and Save as a file in My projects. Projects you saved before still open.'],
   ['0.9.1', 'About now says Software © 2026 Gaelstone, the company that makes Photo3D.'],
   ['0.9.0', 'Photo3D is now in English, Spanish, French, German and Portuguese (Language in the menu). Touch up the relief with a brush; Undo and Redo for every change; Smooth skin on faces; curved, cylinder (lamp shade) and ball (moon lamp) shapes; heart, oval and rounded outlines; frame and text; 3MF, OBJ, TIFF and smoother 8-bit files; stands and lamp bases; crystal 3D photos; CNC G-code; and My projects to save your work.'],

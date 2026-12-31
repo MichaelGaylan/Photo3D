@@ -101,6 +101,7 @@ export const TOPICS = [
     '- **Schnittlinie (SVG)**: erscheint, wenn der Umriss kein Rechteck ist (siehe Form, Rahmen und Text).',
     'Alle Bilddateien tragen ihre Druckgröße, damit sie in LightBurn und CNC-Software in der richtigen Größe öffnen. Große 3D-Dateien brauchen ein paar Sekunden; währenddessen steht „Datei wird erstellt…“ da.',
     '**Projekt speichern** speichert Ihre Arbeit als eine Projektdatei oder aktualisiert sie, wenn es schon eine gibt (siehe Meine Projekte).',
+    '**An Miniatures senden** erscheint nur, wenn Photo3D in der App Miniatures geöffnet ist. Das 8-Bit-Bild kommt direkt in Ihren Entwurf, in der eingestellten Breite und ohne Download. Meine Projekte ist dort eine eigene Liste, getrennt von Photo3D allein.',
   ] },
   { id: 'extras', title: 'Lithophanie-Extras', lines: [
     'Öffnen Sie unter 4 · Größe und Export die **Lithophanie-Extras**:',

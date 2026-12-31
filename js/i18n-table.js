@@ -181,6 +181,7 @@ export const ROWS = [
   ['Finished size {0} × {1} mm, heightmap {2} × {3} px.', 'Tamaño final {0} × {1} mm, mapa de alturas {2} × {3} px.', 'Taille finale {0} × {1} mm, carte de hauteur {2} × {3} px.', 'Endgröße {0} × {1} mm, Höhenkarte {2} × {3} px.', 'Tamanho final {0} × {1} mm, mapa de alturas {2} × {3} px.'],
   ['Heightmap PNG (16-bit)', 'Mapa de alturas PNG (16 bits)', 'Carte de hauteur PNG (16 bits)', 'Höhenkarte PNG (16 Bit)', 'Mapa de alturas PNG (16 bits)'],
   ['PNG (8-bit, LightBurn)', 'PNG (8 bits, LightBurn)', 'PNG (8 bits, LightBurn)', 'PNG (8 Bit, LightBurn)', 'PNG (8 bits, LightBurn)'],
+  ['Send to Miniatures', 'Enviar a Miniatures', 'Envoyer vers Miniatures', 'An Miniatures senden', 'Enviar para o Miniatures'],
   ['TIFF (16-bit)', 'TIFF (16 bits)', 'TIFF (16 bits)', 'TIFF (16 Bit)', 'TIFF (16 bits)'],
   ['Smooth 8-bit (dither, no banding)', '8 bits suave (tramado, sin bandas)', '8 bits lissé (tramage, sans bandes)', 'Weiches 8 Bit (Dithering, keine Streifen)', '8 bits suave (pontilhado, sem faixas)'],
   ['STL (3D model)', 'STL (modelo 3D)', 'STL (modèle 3D)', 'STL (3D-Modell)', 'STL (modelo 3D)'],

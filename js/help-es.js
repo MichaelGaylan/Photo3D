@@ -101,6 +101,7 @@ export const TOPICS = [
     '- **Línea de corte (SVG)**: aparece cuando el contorno no es un rectángulo (ver Forma, marco y texto).',
     'Todos los archivos de imagen llevan su tamaño de impresión, así que se abren al tamaño correcto en LightBurn y en los programas CNC. Los archivos 3D grandes tardan unos segundos; mientras tanto se ve «Creando el archivo…».',
     '**Guardar proyecto** guarda tu trabajo en un archivo de proyecto, o lo actualiza si ya tiene uno (ver Mis proyectos).',
+    '**Enviar a Miniatures** aparece solo cuando Photo3D está abierto dentro de la app Miniatures. Pone la imagen de 8 bits directamente en tu diseño con el Ancho que elegiste, sin descargar nada. Allí, Mis proyectos es una lista aparte de la de Photo3D por separado.',
   ] },
   { id: 'extras', title: 'Extras de litofanía', lines: [
     'En 4 · Tamaño y exportar, abre **Extras de litofanía**:',
